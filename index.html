@@ -411,7 +411,7 @@ body.hoops-mode main.wrap{max-width:none;margin:0;padding:0}
   background:rgba(8,12,32,.62);border:1.5px solid rgba(255,255,255,.55);overflow:hidden;
   opacity:0;transition:opacity .12s;pointer-events:none}
 .hoops-meter.show{opacity:1}
-.hoops-meter .zone{position:absolute;top:0;bottom:0;left:66%;width:12%;
+.hoops-meter .zone{position:absolute;top:0;bottom:0;left:66.5%;width:11%;
   background:rgba(46,204,113,.85)}
 .hoops-meter .fill{position:absolute;top:0;bottom:0;left:0;width:0;
   background:linear-gradient(90deg,#ffd166,#ff8a3d,#e64545)}
@@ -446,6 +446,32 @@ body.hoops-mode main.wrap{max-width:none;margin:0;padding:0}
   background:rgba(47,63,184,.72)}
 .hoops-cross{right:12px;bottom:104px;width:64px;height:64px;font-size:14px;
   background:rgba(21,147,92,.72)}
+.hoops-call{right:78px;bottom:78px;width:62px;height:62px;font-size:14px;
+  background:rgba(124,92,240,.78)}
+.hoops-btn.dim{opacity:.45;filter:saturate(.4)}
+.hoops-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(430px,92vw);max-height:min(82vh,680px);overflow:auto;z-index:8;
+  background:rgba(10,15,40,.94);border:1.5px solid rgba(255,255,255,.28);
+  border-radius:22px;padding:20px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.55);
+  backdrop-filter:blur(14px);display:none}
+.hoops-panel.show{display:block}
+.hoops-panel h3{margin:0 40px 4px 0;font-size:21px;letter-spacing:.02em}
+.hoops-panel .sub{color:#c6cffb;font-size:12.5px;line-height:1.6;margin:0 0 14px}
+.hoops-panel .row-label{font-size:12px;font-weight:900;letter-spacing:.16em;
+  color:#ffd166;margin:16px 0 8px}
+.hoops-panel .opts{display:flex;gap:8px;flex-wrap:wrap}
+.hoops-opt{flex:1 1 auto;min-height:46px;padding:9px 12px;border-radius:14px;
+  border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);
+  color:#fff;font-weight:900;font-size:14px}
+.hoops-opt.on{background:#f2762e;border-color:#ffb35c;color:#fff}
+.hoops-opt:disabled{opacity:.45}
+.hoops-panel ul{margin:6px 0 0;padding-left:19px;color:#e3e8ff;
+  font-size:13px;line-height:1.75}
+.hoops-close{position:absolute;top:12px;right:12px;width:38px;height:38px;
+  border-radius:50%;border:1.5px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:900}
+.hoops-end-score{font-size:44px;font-weight:900;text-align:center;margin:10px 0 2px}
+.hoops-end-note{text-align:center;color:#c6cffb;font-weight:800;margin:0 0 16px}
 .hoops-fetch{position:absolute;left:50%;
   bottom:calc(228px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   transform:translateX(-50%);min-height:46px;padding:10px 20px;border-radius:999px;
@@ -465,6 +491,7 @@ body.hoops-mode main.wrap{max-width:none;margin:0;padding:0}
   .hoops-btns{width:158px;height:158px;right:12px}
   .hoops-shoot{width:88px;height:88px}
   .hoops-sprint{right:94px}.hoops-cross{bottom:96px}
+  .hoops-call{right:70px;bottom:72px;width:58px;height:58px}
   .hoops-hud .score{font-size:22px}
   .hoops-tools{flex-direction:column;align-items:flex-end;gap:6px}
   .hoops-tool{min-height:36px;padding:6px 11px;font-size:12px}
@@ -578,7 +605,8 @@ function defaultProgress(){
     raceBest:0,raceBestDist:0,raceRounds:0,raceSound:1,raceColor:0,
     /* 籃球練習場：生涯命中、出手、灌籃、最佳連進、音效與球衣 */
     hoopsMade:0,hoopsAtt:0,hoopsDunks:0,hoopsBestStreak:0,
-    hoopsSound:1,hoopsJersey:0};
+    hoopsSound:1,hoopsJersey:0,hoopsDefender:1,hoopsTarget:11,
+    hoopsWins:0,hoopsLosses:0};
 }
 function cleanNumber(v,max){
   v=typeof v==="number"&&isFinite(v)?v:0;
@@ -641,6 +669,10 @@ function normalizeProgress(d){
   p.hoopsBestStreak=cleanNumber(d.hoopsBestStreak);
   p.hoopsSound=d.hoopsSound===0?0:1;
   if([0,1,2,3,4].indexOf(d.hoopsJersey)>=0)p.hoopsJersey=d.hoopsJersey;
+  p.hoopsDefender=d.hoopsDefender===0?0:1;
+  if([11,21].indexOf(d.hoopsTarget)>=0)p.hoopsTarget=d.hoopsTarget;
+  p.hoopsWins=cleanNumber(d.hoopsWins);
+  p.hoopsLosses=cleanNumber(d.hoopsLosses);
   if(d.gameBest&&typeof d.gameBest==="object"){
     [4,6,8].forEach(function(k){p.gameBest[k]=cleanNumber(d.gameBest[k],999);});
   }
@@ -918,7 +950,7 @@ function mergeProgress(local,remote){
   Object.keys(r.days).forEach(function(k){
     out.days[k]=Math.max(out.days[k]||0,r.days[k]||0);
   });
-  ["reviews","quizDone","quizCorrect","quizTotal","maxStreak","gameRounds","raceBest","raceBestDist","raceRounds","hoopsMade","hoopsAtt","hoopsDunks","hoopsBestStreak"].forEach(function(k){
+  ["reviews","quizDone","quizCorrect","quizTotal","maxStreak","gameRounds","raceBest","raceBestDist","raceRounds","hoopsMade","hoopsAtt","hoopsDunks","hoopsBestStreak","hoopsWins","hoopsLosses"].forEach(function(k){
     out[k]=Math.max(out[k]||0,r[k]||0);
   });
   [4,6,8].forEach(function(k){
@@ -926,7 +958,7 @@ function mergeProgress(local,remote){
     out.gameBest[k]=a&&b?Math.min(a,b):(a||b);
   });
   if(r.updatedAt>out.updatedAt){
-    ["goal","autoSpeak","lastUnit","cardHeadCollapsed","examDate","quizMode","gameSound","raceSound","raceColor","hoopsSound","hoopsJersey"].forEach(function(k){
+    ["goal","autoSpeak","lastUnit","cardHeadCollapsed","examDate","quizMode","gameSound","raceSound","raceColor","hoopsSound","hoopsJersey","hoopsDefender","hoopsTarget"].forEach(function(k){
       out[k]=r[k];
     });
     if(r.recentQuiz.length)out.recentQuiz=r.recentQuiz;
@@ -3044,7 +3076,8 @@ function brandCardHTML(){
     +'<div class="grid2" style="margin-top:16px">'
     +'<button class="btn ghost" data-act="download-logo-png">下載 Logo（PNG）</button>'
     +'<button class="btn ghost" data-act="download-logo-svg">下載 Logo（SVG）</button></div>'
-    +'<h3 style="margin:18px 0 0">v2.8 本次更新</h3><ul class="changelog">'
+    +'<h3 style="margin:18px 0 0">v2.9 本次更新</h3><ul class="changelog">'
+    +'<li><b>籃球場大升級</b>：搖桿往籃框推＋投籃是拋投／上籃、往反方向是後仰跳投、左右推是橫移跳投，加速衝框灌籃；上籃與灌籃也有投籃條，要在綠區放開才穩進，並新增歐洲步、挑籃、反手上籃、大風車、反身灌籃等動作。球變大顆、籃網改成實體編織不再破圖，新增「要球」讓球直接飛回手上；設定裡可開關防守球員，也可打先到 11 分或 21 分的一對一單挑（對手會進攻、抄截與封阻都能用）。</li>'
     +'<li><b>第六個分頁改成「籃球」</b>：在「進度」左邊，切過去直接全螢幕進入 3D 單人練習場——方塊人球員運球移動、按住投籃鍵看綠區放開出手、加速衝框灌籃、移動中近框上籃、換手運球，球有拋物線、打板、碰框與刷網細節；可換球衣，命中與灌籃紀錄會跟著進度同步。單字配對花園保留。</li>'
     +'<li><b>放鬆小遊戲「單字配對花園」</b>：首頁新增翻牌配對，英文配中文，沒有計時與扣分，也不影響複習排程；可選學過的字、收藏＋弱點或 Level 1–2，最佳步數會跟著進度同步。</li>'
     +'<li><b>全新 Logo</b>：標誌、網站圖示與首頁浮水印統一，進度頁可下載 PNG／SVG。</li>'
@@ -3088,7 +3121,7 @@ function progressHTML(){
     +'<button class="chip'+(P.autoSpeak?" on":"")+'" data-act="toggle-speak">單字卡自動發音：'+(P.autoSpeak?"開":"關")+'</button>'
     +'<button class="chip" data-act="test-speak">🔊 測試發音</button>'
     +'<p class="small muted" style="margin:8px 0 0">點「測試發音」應該會聽到 vocabulary；沒聲音時先確認媒體音量，裝置沒有英文語音包時會自動改播線上發音（需網路）。</p>'
-    +'<p class="small muted" style="margin:10px 0 0">版本 v2.8・第六個分頁「籃球」全螢幕 3D 單人練習場取代直向賽車，單字配對花園保留，詳見下方品牌卡。進度格式與舊版完全相容，覆蓋更新不會遺失紀錄。</p></div>'
+    +'<p class="small muted" style="margin:10px 0 0">版本 v2.9・籃球場新增方向招式、上籃灌籃投籃條、要球、防守球員與 11／21 分單挑，單字配對花園保留，詳見下方品牌卡。進度格式與舊版完全相容，覆蓋更新不會遺失紀錄。</p></div>'
     +brandCardHTML()
     +driveSyncCardHTML()
     +'<div class="card"><h3>進度備份</h3><p class="small muted">進度存在這台裝置裡。換手機或清資料前，先匯出備份檔，之後可匯入還原。</p>'
@@ -3696,17 +3729,19 @@ function gameHTML(){
   return h;
 }
 
-/* ---------- 籃球分頁：3D 單人練習場 ----------
+/* ---------- 籃球分頁：3D 練習場 + 一對一單挑 ----------
    跟英文單字完全無關的放鬆遊戲（取代直向賽車；泡泡池塘早已刪除）。
-   玩法比照 NBA 2K 的練習場：第三人稱鏡頭跟在球員身後、左手虛擬
-   搖桿運球移動、右手按住投籃鍵蓄力、看投籃條綠區放開出手；
-   加速衝向籃框按投籃會灌籃，移動中近框會上籃，換手鍵做 crossover。
-   人物是方塊人風格（方頭、方身、方手腳），有運球、跑動、蓄力、
-   跳投跟隨動作、灌籃與落地動畫；球有拋物線、後旋、打板、碰框
-   彈開、刷網時網子被撐開搖晃等細節。切到此分頁直接全螢幕，
-   底部六個分頁列保留在最下方可隨時切走。命中與灌籃紀錄存在
-   進度裡，跟著 Google 同步與匯出備份一起走。 */
+   玩法比照 NBA 2K：第三人稱鏡頭、左手搖桿運球、右手按住投籃鍵
+   看投籃條綠區放開。招式由按投籃當下搖桿相對籃框的方向決定：
+   往籃框推是拋投／上籃、往反方向是後仰跳投、左右推是橫移跳投、
+   加速衝框是灌籃；上籃與灌籃同樣有投籃條，綠區放開才穩進。
+   設定可開關防守球員，也可打先到 11／21 分的單挑：對手會防守、
+   搶籃板、自己進攻，玩家防守時換手鍵變抄截、投籃鍵變封阻。
+   「要球」讓 loose 的球直接飛回手上（練習模式）。人物是方塊人
+   風格但手肘膝蓋都會彎；球放大、籃網是實體編織管線不會破圖。
+   切到此分頁直接全螢幕，底部六個分頁列保留可隨時切走。 */
 var HOOPS_RIM={x:0,y:3.05,z:-12};
+var HOOPS_BALL_R=0.155; /* 球放大：比真實比例大一號，手感與辨識度更好 */
 var HOOPS_JERSEYS=[
   {name:"靛藍",main:"#2f3fb8",trim:"#ffd166"},
   {name:"櫻桃紅",main:"#d92b3a",trim:"#ffffff"},
@@ -3717,62 +3752,148 @@ function ensureHoopsState(){
   if(!hoopsState)hoopsState={
     renderer:null,scene:null,camera:null,built:false,raf:0,lastT:0,
     player:null,parts:null,ball:null,net:null,netBase:null,netRings:null,
-    rimGroup:null,jerseyMats:null,
+    netPairs:null,netSeg:12,rimGroup:null,jerseyMats:null,
+    defPlayer:null,defParts:null,defPos:null,defVel:null,defAngle:0,
+    defSpeed:0,defRunPhase:0,defJumpY:0,defHand:1,defAction:null,
+    defThinkT:0,defPlan:null,defContestT:0,defCelebrateT:0,defLandT:0,
+    defCrossT:0,defDribblePhase:0,defPrevBounce:0,
     pos:null,vel:null,angle:Math.PI,speed:0,runPhase:0,jumpY:0,
     joy:{x:0,y:0,id:null},keys:{},sprint:false,hasBall:true,hand:1,
+    owner:"player",possession:"player",needClear:false,needClearDef:false,
+    mode:"practice",target:(P.hoopsTarget===21?21:11),defScore:0,
+    deadT:0,nextPossession:null,matchOver:false,matchRecorded:false,
+    paused:false,settingsOpen:false,
     dribblePhase:0,prevBounce:0,crossT:0,crossDir:1,landT:0,celebrateT:0,
-    charging:false,charge:0,action:null,
+    charging:false,charge:0,chargeDur:0.92,ideal:0.72,action:null,
+    moveKind:"shot",moveStyle:"",moveLabel:"跳投",chargeDir:{x:0,y:0},
+    blockT:0,stealCd:0,stealT:0,
     ballPos:null,ballVel:null,ballMode:"held",shot:null,looseT:0,
+    returnT:0,returnDur:0,returnFrom:null,
     score:0,made:0,att:0,streak:0,dunks:0,
     netT:0,netSwayX:0,netSwayZ:0,rimBend:0,rimBendV:0,shake:0,
-    camPos:null,lookAt:null,feedbackT:0,hintT:0,shootLabel:"",time:0};
+    camPos:null,lookAt:null,feedbackT:0,hintT:0,shootLabel:"",time:0,
+    crossLabel:"",callDim:null,_v1:null,_v2:null,_v3:null,_q:null,_m:null};
   return hoopsState;
+}
+function hoopsDefenderActive(){
+  var st=ensureHoopsState();
+  return st.mode==="match"||!!P.hoopsDefender;
 }
 function hoopsHTML(){
   var st=ensureHoopsState();
   return '<div class="hoops-stage" id="hoopsStage">'
-    +'<div class="hoops-hud"><div class="score"><small>PRACTICE・單人練習</small>'
-    +'<span id="hoopsScore">'+st.score+'</span> 分</div>'
+    +'<div class="hoops-hud"><div class="score"><small id="hoopsModeLabel">PRACTICE・練習</small>'
+    +'<span id="hoopsScore">'+st.score+'</span><span id="hoopsVs"></span></div>'
     +'<div class="line" id="hoopsLine"></div></div>'
     +'<div class="hoops-tools">'
-    +'<button class="hoops-tool" data-act="hoops-jersey" aria-label="換球衣顏色">球衣・'
-    +HOOPS_JERSEYS[P.hoopsJersey||0].name+'</button>'
-    +'<button class="hoops-tool" data-act="hoops-sound" aria-label="音效開關">音效'
-    +(P.hoopsSound?"開":"關")+'</button>'
-    +'<button class="hoops-tool" data-act="hoops-reset" aria-label="回到罰球線">回罰球線</button>'
+    +'<button class="hoops-tool" data-act="hoops-settings" aria-label="籃球設定">設定</button>'
     +'</div>'
     +'<div class="hoops-feedback" id="hoopsFeedback"></div>'
     +'<div class="hoops-meter-label" id="hoopsMeterLabel">放開出手・綠區最準</div>'
-    +'<div class="hoops-meter" id="hoopsMeter"><div class="zone"></div>'
+    +'<div class="hoops-meter" id="hoopsMeter"><div class="zone" id="hoopsMeterZone"></div>'
     +'<div class="fill" id="hoopsMeterFill"></div></div>'
     +'<div class="hoops-joy" id="hoopsJoy" aria-label="移動搖桿"><div class="hoops-knob" id="hoopsKnob"></div></div>'
     +'<div class="hoops-btns">'
-    +'<button class="hoops-btn hoops-cross" id="hoopsCross" aria-label="換手運球">換手<small>CROSS</small></button>'
+    +'<button class="hoops-btn hoops-cross" id="hoopsCross" aria-label="換手運球或抄截">換手<small>CROSS</small></button>'
+    +'<button class="hoops-btn hoops-call" id="hoopsCall" aria-label="要球，球直接飛回來">要球<small>CALL</small></button>'
     +'<button class="hoops-btn hoops-sprint" id="hoopsSprint" aria-label="按住加速">加速<small>SPRINT</small></button>'
     +'<button class="hoops-btn hoops-shoot" id="hoopsShoot" aria-label="按住蓄力、放開投籃">投籃<small>HOLD</small></button>'
     +'</div>'
-    +'<button class="hoops-fetch" id="hoopsFetch" data-act="hoops-fetch">把球撿回來</button>'
-    +'<div class="hoops-hint" id="hoopsHint">左手搖桿運球移動・按住投籃蓄力、綠區放開・加速衝框灌籃</div>'
+    +'<div class="hoops-hint" id="hoopsHint">推搖桿選招式：往籃框＝拋投／上籃・反方向＝後仰・左右＝橫移・加速衝框＝灌籃</div>'
+    +'<div class="hoops-panel" id="hoopsSettings" role="dialog" aria-label="籃球設定">'
+    +'<button class="hoops-close" data-act="hoops-settings-close" aria-label="關閉設定">×</button>'
+    +'<h3>籃球設定</h3><p class="sub">練習模式自由投籃；單挑先到目標分獲勝，'
+    +'兩分／三分照常，進球換對手進攻，防守籃板要洗球到三分線外才能出手。</p>'
+    +'<div class="row-label">模式</div><div class="opts">'
+    +'<button class="hoops-opt" data-act="hoops-mode" data-v="practice">練習</button>'
+    +'<button class="hoops-opt" data-act="hoops-mode" data-v="11">單挑・11 分</button>'
+    +'<button class="hoops-opt" data-act="hoops-mode" data-v="21">單挑・21 分</button></div>'
+    +'<div class="row-label">防守球員</div><div class="opts">'
+    +'<button class="hoops-opt" id="hoopsDefToggle" data-act="hoops-defender">防守球員：開</button></div>'
+    +'<div class="row-label">其他</div><div class="opts">'
+    +'<button class="hoops-opt" id="hoopsJerseyBtn" data-act="hoops-jersey">球衣</button>'
+    +'<button class="hoops-opt" id="hoopsSoundBtn" data-act="hoops-sound">音效</button>'
+    +'<button class="hoops-opt" id="hoopsResetBtn" data-act="hoops-reset">回罰球線</button></div>'
+    +'<div class="row-label">招式說明</div><ul>'
+    +'<li>先推住搖桿再按投籃：往籃框＝拋投（近框變上籃）、往反方向＝後仰跳投、左右＝橫移跳投、不推＝一般跳投。</li>'
+    +'<li>加速衝向籃框按投籃＝灌籃；上籃與灌籃也有投籃條，在綠區放開才穩進，太早太晚會打鐵。</li>'
+    +'<li>「要球」讓球直接飛回手上（練習模式）；單挑中要靠自己搶籃板。</li>'
+    +'<li>單挑防守時：換手鍵變「抄截」、投籃鍵變「封阻」，抓準對手出手跳起來蓋他。</li>'
+    +'<li>電腦：WASD 移動、Shift 加速、空白投籃、E 換手／抄截、Q 要球、R 回罰球線。</li></ul>'
+    +'</div>'
+    +'<div class="hoops-panel" id="hoopsEnd" role="dialog" aria-label="比賽結束">'
+    +'<h3 id="hoopsEndTitle" style="text-align:center;margin-right:0">比賽結束</h3>'
+    +'<div class="hoops-end-score" id="hoopsEndScore"></div>'
+    +'<p class="hoops-end-note" id="hoopsEndNote"></p>'
+    +'<div class="opts">'
+    +'<button class="hoops-opt on" data-act="hoops-rematch">再來一場</button>'
+    +'<button class="hoops-opt" data-act="hoops-mode" data-v="practice">回練習模式</button>'
+    +'</div></div>'
     +'</div>';
+}
+function hoopsSyncSettings(){
+  var st=ensureHoopsState();
+  var panel=document.getElementById("hoopsSettings");
+  if(panel){
+    panel.querySelectorAll('[data-act="hoops-mode"]').forEach(function(b){
+      var v=b.dataset.v;
+      b.classList.toggle("on",st.mode==="practice"?v==="practice"
+        :v===String(st.target));
+    });
+  }
+  var defBtn=document.getElementById("hoopsDefToggle");
+  if(defBtn){
+    defBtn.textContent=st.mode==="match"?"防守球員：開（單挑固定）"
+      :"防守球員："+(P.hoopsDefender?"開":"關");
+    defBtn.classList.toggle("on",hoopsDefenderActive());
+  }
+  var jBtn=document.getElementById("hoopsJerseyBtn");
+  if(jBtn)jBtn.textContent="球衣・"+HOOPS_JERSEYS[P.hoopsJersey||0].name;
+  var sBtn=document.getElementById("hoopsSoundBtn");
+  if(sBtn)sBtn.textContent="音效："+(P.hoopsSound?"開":"關");
+  sBtn&&sBtn.classList.toggle("on",!!P.hoopsSound);
+  var rBtn=document.getElementById("hoopsResetBtn");
+  if(rBtn)rBtn.textContent=st.mode==="match"?"重新開始單挑":"回罰球線";
 }
 function hoopsSyncUI(){
   var st=ensureHoopsState();
+  var label=document.getElementById("hoopsModeLabel");
   var sc=document.getElementById("hoopsScore");
-  if(sc)sc.textContent=st.score;
+  var vs=document.getElementById("hoopsVs");
+  if(st.mode==="match"){
+    if(label)label.textContent="1 ON 1・先到 "+st.target+" 分";
+    if(sc)sc.textContent="你 "+st.score;
+    if(vs)vs.textContent=" : "+st.defScore+" 對手";
+  }else{
+    if(label)label.textContent=hoopsDefenderActive()
+      ?"PRACTICE・防守練習":"PRACTICE・單人練習";
+    if(sc)sc.textContent=st.score;
+    if(vs)vs.textContent=" 分";
+  }
   var line=document.getElementById("hoopsLine");
   if(line){
     var pct=st.att?Math.round(st.made/st.att*100):0;
-    line.textContent="命中 "+st.made+"/"+st.att+"（"+pct+"%）・連進 "+st.streak
-      +"・灌籃 "+st.dunks+"・生涯命中 "+(P.hoopsMade||0);
+    var base="命中 "+st.made+"/"+st.att+"（"+pct+"%）・連進 "+st.streak
+      +"・灌籃 "+st.dunks;
+    if(st.mode==="match"){
+      var turn=st.matchOver?"比賽結束"
+        :st.deadT>0?"換邊進攻"
+        :st.possession==="player"?(st.needClear?"你進攻・先洗球":"你進攻")
+        :"對手進攻・守住他";
+      line.textContent=turn+"・"+base;
+    }else{
+      line.textContent=base+"・生涯命中 "+(P.hoopsMade||0)
+        +"・單挑 "+(P.hoopsWins||0)+" 勝 "+(P.hoopsLosses||0)+" 敗";
+    }
   }
-  var fetch=document.getElementById("hoopsFetch");
-  if(fetch)fetch.classList.toggle("show",!st.hasBall&&st.ballMode==="loose");
+  hoopsSyncSettings();
 }
-function hoopsFeedback(main,sub){
-  var st=ensureHoopsState();st.feedbackT=1.6;
+function hoopsFeedback(main,sub,dur){
+  var st=ensureHoopsState();st.feedbackT=dur||1.6;
   var el=document.getElementById("hoopsFeedback");
   if(el){el.innerHTML=esc(main)+(sub?'<small>'+esc(sub)+'</small>':"");
     el.classList.add("show");}
+  hoopsHideHint();
 }
 /* ----- 音效：運球、刷網、打鐵、灌籃與歡呼都用 Web Audio 合成 ----- */
 function hoopsAudio(){
@@ -3818,6 +3939,12 @@ function hoopsSound(kind){
   else if(kind==="cheer")hoopsNoise(0.8,0.09,1200,0.4,800);
   else if(kind==="squeak")hoopsNoise(0.09,0.05,3400,6,2600);
   else if(kind==="catch")hoopsTone(180,0.08,"triangle",0.10,110);
+  else if(kind==="pass")hoopsNoise(0.18,0.10,900,0.8,1600);
+  else if(kind==="steal"){hoopsNoise(0.12,0.16,2000,1.2,900);
+    hoopsTone(320,0.1,"triangle",0.08,180);}
+  else if(kind==="block"){hoopsTone(140,0.18,"sine",0.26,60);
+    hoopsNoise(0.14,0.18,1400,0.8,500);}
+  else if(kind==="whistle"){hoopsTone(2350,0.32,"square",0.05,2250);}
 }
 /* ----- 貼圖：木地板球場、籃球、臉、球衣、廣告牌 ----- */
 function hoopsCanvas(w,h){var c=document.createElement("canvas");
@@ -3906,18 +4033,19 @@ function hoopsFaceTexture(){
   var tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   return tex;
 }
-function hoopsJerseyTexture(jersey,back){
+function hoopsJerseyTexture(jersey,back,num,label){
   var c=hoopsCanvas(256,320),x=c.getContext("2d");
   x.fillStyle=jersey.main;x.fillRect(0,0,256,320);
   x.fillStyle=jersey.trim;x.fillRect(0,0,256,26);x.fillRect(0,286,256,34);
   x.fillRect(0,0,20,320);x.fillRect(236,0,20,320);
   x.fillStyle="#ffffff";x.textAlign="center";
-  if(back){x.font="900 44px Arial";x.fillText("GSAT",128,84);
-    x.font="900 150px Arial";x.fillText("7",128,248);}
-  else{x.font="900 40px Arial";x.fillText("HOOPS",128,80);
-    x.font="900 150px Arial";x.fillText("7",128,248);}
+  num=num||"7";label=label||"HOOPS";
+  if(back){x.font="900 44px Arial";x.fillText(label,128,84);
+    x.font="900 150px Arial";x.fillText(num,128,248);}
+  else{x.font="900 40px Arial";x.fillText(label,128,80);
+    x.font="900 150px Arial";x.fillText(num,128,248);}
   x.strokeStyle="rgba(0,0,0,.25)";x.lineWidth=3;
-  x.strokeText("7",128,248);
+  x.strokeText(num,128,248);
   var tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   return tex;
 }
@@ -4045,14 +4173,22 @@ function hoopsBuildScene(){
   jumboFace.position.set(0,8.6,4.22);scene.add(jumboFace);
   hoopsBuildHoop(scene);
   hoopsBuildPlayer(scene);
-  /* 籃球 */
-  st.ball=new THREE.Mesh(new THREE.SphereGeometry(0.12,36,26),
+  hoopsBuildDefender(scene);
+  /* 籃球（放大版） */
+  st.ball=new THREE.Mesh(new THREE.SphereGeometry(HOOPS_BALL_R,40,30),
     new THREE.MeshStandardMaterial({map:hoopsBallTexture(),roughness:0.62}));
-  st.ball.castShadow=true;scene.add(st.ball);
+  st.ball.castShadow=true;st.ball.renderOrder=2;
+  st.ball.frustumCulled=false;scene.add(st.ball);
   st.ballPos=new THREE.Vector3(0.4,0.5,-4.4);
   st.ballVel=new THREE.Vector3();
   st.pos=new THREE.Vector3(0,0,-4.6);
   st.vel=new THREE.Vector3();
+  st.defPos=new THREE.Vector3(0,0,-6.3);
+  st.defVel=new THREE.Vector3();
+  st._v1=new THREE.Vector3();st._v2=new THREE.Vector3();
+  st._v3=new THREE.Vector3();st._q=new THREE.Quaternion();
+  st._m=new THREE.Matrix4();
+  hoopsSyncDefenderVisible();
   st.built=true;
 }
 function hoopsBuildHoop(scene){
@@ -4066,8 +4202,8 @@ function hoopsBuildHoop(scene){
   /* 玻璃籃板 + 白框 + 內框 */
   var glass=new THREE.Mesh(new THREE.BoxGeometry(1.83,1.07,0.05),
     new THREE.MeshPhysicalMaterial({color:0xcfe4ff,transparent:true,opacity:0.34,
-      roughness:0.12,metalness:0}));
-  glass.position.set(0,3.45,-12.42);group.add(glass);
+      roughness:0.12,metalness:0,depthWrite:false}));
+  glass.position.set(0,3.45,-12.42);glass.renderOrder=1;group.add(glass);
   var frameMat=new THREE.MeshBasicMaterial({color:0xffffff});
   [[0,3.985,1.87,0.05],[0,2.915,1.87,0.05]].forEach(function(cfg){
     var bar=new THREE.Mesh(new THREE.BoxGeometry(cfg[2],cfg[3],0.06),frameMat);
@@ -4094,38 +4230,37 @@ function hoopsBuildHoop(scene){
   var mount=hoopsBox(0.16,0.1,0.24,hoopsMat(0xe85d1f,0.4,0.6),0,-0.03,0.02);
   st.rimGroup.add(mount);
   group.add(st.rimGroup);
-  /* 球網：分層菱格線 + 每層細環，進球時撐開搖晃 */
-  var levels=[{y:0,r:0.222},{y:-0.11,r:0.185},{y:-0.22,r:0.152},
-    {y:-0.33,r:0.132},{y:-0.43,r:0.148}];
-  var seg=12,positions=[],base=[],ringIdx=[];
-  function netPoint(level,i){
-    var a=i/seg*Math.PI*2+(level%2)*Math.PI/seg;
-    return [HOOPS_RIM.x+Math.cos(a)*levels[level].r,
-      HOOPS_RIM.y+levels[level].y,
-      HOOPS_RIM.z+Math.sin(a)*levels[level].r];
-  }
+  /* 球網：實體編織管線（InstancedMesh 圓柱）+ 每層細環。
+     以前用 1px 線段畫網，斜看會斷斷續續、跟玻璃籃板排序打架看起來
+     像破圖；改成有厚度的管線、關掉 frustum culling、固定 renderOrder，
+     並且每幀用同一組參數點重算，網口跟著籃框彎折一起動不會脫節。 */
+  var levels=[{y:0,r:0.224},{y:-0.11,r:0.198},{y:-0.22,r:0.176},
+    {y:-0.33,r:0.162},{y:-0.44,r:0.176}];
+  var seg=12,pairs=[];
   for(var lv=0;lv<levels.length-1;lv++){
     for(var si=0;si<seg;si++){
-      [[lv,si],[lv+1,si],[lv,si],[lv+1,si+1]].forEach(function(pair){
-        var p=netPoint(pair[0],pair[1]%seg);
-        positions.push(p[0],p[1],p[2]);base.push(p[0],p[1],p[2]);
-        ringIdx.push(pair[0]);
-      });
+      pairs.push([lv,si,lv+1,si]);
+      pairs.push([lv,si,lv+1,(si+1)%seg]);
     }
   }
-  var netGeo=new THREE.BufferGeometry();
-  netGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-  st.net=new THREE.LineSegments(netGeo,
-    new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.95}));
-  st.netBase=base;st.netRingIdx=ringIdx;st.netLevels=levels;
+  var strandGeo=new THREE.CylinderGeometry(0.0085,0.0085,1,5,1,true);
+  var strandMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.65});
+  st.net=new THREE.InstancedMesh(strandGeo,strandMat,pairs.length);
+  st.net.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  st.net.frustumCulled=false;st.net.renderOrder=3;
+  st.netPairs=pairs;st.netSeg=seg;st.netLevels=levels;st.netBase=null;
   scene.add(st.net);
   st.netRings=levels.map(function(level){
-    var ring=new THREE.Mesh(new THREE.TorusGeometry(level.r,0.0045,6,36),
-      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85}));
-    ring.rotation.x=Math.PI/2;
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(level.r,0.0075,6,40),
+      new THREE.MeshBasicMaterial({color:0xffffff}));
+    ring.rotation.x=Math.PI/2;ring.frustumCulled=false;ring.renderOrder=3;
     ring.position.set(HOOPS_RIM.x,HOOPS_RIM.y+level.y,HOOPS_RIM.z);
     scene.add(ring);return ring;
   });
+}
+function hoopsSyncDefenderVisible(){
+  var st=ensureHoopsState();
+  if(st.defPlayer)st.defPlayer.visible=hoopsDefenderActive();
 }
 function hoopsApplyJersey(){
   var st=ensureHoopsState();if(!st.jerseyMats)return;
@@ -4137,73 +4272,173 @@ function hoopsApplyJersey(){
   st.jerseyMats.band.color.set(jersey.main);
   st.jerseyMats.shoe.color.set(jersey.main);
 }
-function hoopsBuildPlayer(scene){
-  var st=ensureHoopsState();
-  var jersey=HOOPS_JERSEYS[P.hoopsJersey||0];
-  var skin=hoopsMat(0xf2c14e,0.55);
+function hoopsBuildFigure(scene,jersey,num,label,skinColor,hairColor,scale){
+  var skin=hoopsMat(skinColor,0.55);
   var sideMat=hoopsMat(new THREE.Color(jersey.main).getHex(),0.7);
   var frontMat=new THREE.MeshStandardMaterial(
-    {map:hoopsJerseyTexture(jersey,false),roughness:0.7});
+    {map:hoopsJerseyTexture(jersey,false,num,label),roughness:0.7});
   var backMat=new THREE.MeshStandardMaterial(
-    {map:hoopsJerseyTexture(jersey,true),roughness:0.7});
+    {map:hoopsJerseyTexture(jersey,true,num,label),roughness:0.7});
   var bandMat=hoopsMat(new THREE.Color(jersey.main).getHex(),0.6);
   var shoeMat=hoopsMat(new THREE.Color(jersey.main).getHex(),0.45);
-  st.jerseyMats={side:sideMat,front:frontMat,back:backMat,band:bandMat,shoe:shoeMat};
-  var root=new THREE.Group();root.scale.setScalar(0.9);scene.add(root);
+  var root=new THREE.Group();root.scale.setScalar(scale);scene.add(root);
   var hips=new THREE.Group();hips.position.y=0.94;root.add(hips);
-  /* 軀幹（方塊）+ 短褲 */
   var torso=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.78,0.34),
     [sideMat,sideMat,sideMat,sideMat,frontMat,backMat]);
   torso.position.y=0.42;torso.castShadow=true;hips.add(torso);
   var shorts=hoopsBox(0.64,0.3,0.38,hoopsMat(0xffffff,0.8),0,-0.02,0);
   hips.add(shorts);
-  /* 頭（方頭 + 笑臉 + 頭帶 + 頭髮） */
   var headGroup=new THREE.Group();headGroup.position.y=1.08;hips.add(headGroup);
   var faceMat=new THREE.MeshStandardMaterial({map:hoopsFaceTexture(),roughness:0.55});
   var head=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.44,0.44),
     [skin,skin,skin,skin,faceMat,skin]);
   head.castShadow=true;headGroup.add(head);
-  var hair=hoopsBox(0.5,0.14,0.48,hoopsMat(0x2a2018,0.85),0,0.27,-0.01);
-  headGroup.add(hair);
-  var band=hoopsBox(0.5,0.1,0.48,bandMat,0,0.16,0);
-  headGroup.add(band);
-  /* 手臂：肩膀為軸的方塊手 + 手掌 */
+  headGroup.add(hoopsBox(0.5,0.14,0.48,hoopsMat(hairColor,0.85),0,0.27,-0.01));
+  headGroup.add(hoopsBox(0.5,0.1,0.48,bandMat,0,0.16,0));
+  /* 手臂：肩膀軸 + 手肘軸，投籃／灌籃／防守都能彎肘 */
   function makeArm(side){
     var shoulder=new THREE.Group();
     shoulder.position.set(side*0.42,0.74,0);hips.add(shoulder);
-    var sleeve=hoopsBox(0.24,0.24,0.26,sideMat,0,-0.08,0);shoulder.add(sleeve);
-    var arm=hoopsBox(0.2,0.62,0.22,skin,0,-0.4,0);shoulder.add(arm);
-    var hand=hoopsBox(0.21,0.16,0.23,skin,0,-0.76,0);shoulder.add(hand);
-    return shoulder;
+    shoulder.add(hoopsBox(0.24,0.24,0.26,sideMat,0,-0.08,0));
+    shoulder.add(hoopsBox(0.2,0.42,0.22,skin,0,-0.26,0));
+    var elbow=new THREE.Group();elbow.position.y=-0.46;shoulder.add(elbow);
+    elbow.add(hoopsBox(0.18,0.38,0.2,skin,0,-0.19,0));
+    elbow.add(hoopsBox(0.21,0.16,0.23,skin,0,-0.44,0));
+    return{shoulder:shoulder,elbow:elbow};
   }
-  /* 腿：髖部為軸的方塊腿 + 球鞋 */
+  /* 腿：髖部軸 + 膝蓋軸，跑動／起跳／落地都能屈膝 */
   function makeLeg(side){
     var hip=new THREE.Group();hip.position.set(side*0.17,-0.08,0);hips.add(hip);
-    var leg=hoopsBox(0.24,0.78,0.26,skin,0,-0.42,0);hip.add(leg);
-    var sock=hoopsBox(0.25,0.16,0.27,hoopsMat(0xffffff,0.85),0,-0.74,0);hip.add(sock);
-    var shoe=hoopsBox(0.26,0.14,0.44,shoeMat,0,-0.86,0.07);hip.add(shoe);
-    var sole=hoopsBox(0.27,0.05,0.46,hoopsMat(0xffffff,0.6),0,-0.93,0.07);hip.add(sole);
-    return hip;
+    hip.add(hoopsBox(0.24,0.44,0.26,skin,0,-0.23,0));
+    var knee=new THREE.Group();knee.position.y=-0.46;hip.add(knee);
+    knee.add(hoopsBox(0.22,0.42,0.24,skin,0,-0.21,0));
+    knee.add(hoopsBox(0.23,0.16,0.25,hoopsMat(0xffffff,0.85),0,-0.4,0));
+    knee.add(hoopsBox(0.26,0.14,0.44,shoeMat,0,-0.48,0.07));
+    knee.add(hoopsBox(0.27,0.05,0.46,hoopsMat(0xffffff,0.6),0,-0.55,0.07));
+    return{hip:hip,knee:knee};
   }
-  st.player=root;
-  st.parts={hips:hips,head:headGroup,torso:torso,
-    armL:makeArm(-1),armR:makeArm(1),legL:makeLeg(-1),legR:makeLeg(1)};
+  var armL=makeArm(-1),armR=makeArm(1),legL=makeLeg(-1),legR=makeLeg(1);
+  return{root:root,
+    parts:{hips:hips,head:headGroup,torso:torso,
+      armL:armL.shoulder,armR:armR.shoulder,
+      elbowL:armL.elbow,elbowR:armR.elbow,
+      legL:legL.hip,legR:legR.hip,kneeL:legL.knee,kneeR:legR.knee},
+    jerseyMats:{side:sideMat,front:frontMat,back:backMat,band:bandMat,shoe:shoeMat}};
+}
+function hoopsBuildPlayer(scene){
+  var st=ensureHoopsState();
+  var fig=hoopsBuildFigure(scene,HOOPS_JERSEYS[P.hoopsJersey||0],
+    "7","HOOPS",0xf2c14e,0x2a2018,0.9);
+  st.player=fig.root;st.parts=fig.parts;st.jerseyMats=fig.jerseyMats;
+}
+function hoopsBuildDefender(scene){
+  var st=ensureHoopsState();
+  var fig=hoopsBuildFigure(scene,{main:"#1c1e28",trim:"#e63946"},
+    "9","DEFENSE",0xe8b04b,0x111111,0.96);
+  st.defPlayer=fig.root;st.defParts=fig.parts;
 }
 /* ----- 進出分頁 ----- */
 function stopHoops(){
   var st=hoopsState;if(!st)return;
   if(st.raf)cancelAnimationFrame(st.raf);
   st.raf=0;st.lastT=0;st.joy.x=0;st.joy.y=0;st.joy.id=null;
-  st.keys={};st.sprint=false;
-  if(st.charging){st.charging=false;st.charge=0;}
+  st.keys={};st.sprint=false;st.paused=false;st.settingsOpen=false;
+  if(st.charging&&!st.action){st.charging=false;st.charge=0;}
+}
+function hoopsClearPlayState(){
+  var st=ensureHoopsState();
+  st.action=null;st.defAction=null;st.charging=false;st.charge=0;
+  st.shot=null;st.jumpY=0;st.defJumpY=0;st.blockT=0;st.stealT=0;
+  st.deadT=0;st.nextPossession=null;
+  if(st.vel)st.vel.set(0,0,0);
+  if(st.defVel)st.defVel.set(0,0,0);
+  if(st.ballVel)st.ballVel.set(0,0,0);
+}
+function hoopsSetOwner(who){
+  var st=ensureHoopsState();
+  st.owner=who;st.hasBall=who==="player";
+  st.ballMode=who==="none"?"loose":"held";
 }
 function hoopsResetPosition(){
   var st=ensureHoopsState();
   if(!st.pos)return;
-  st.pos.set(0,0,-4.6);st.vel.set(0,0,0);st.angle=Math.PI;st.jumpY=0;
-  st.action=null;st.charging=false;st.charge=0;st.shot=null;
-  st.hasBall=true;st.ballMode="held";st.ballVel.set(0,0,0);
+  if(st.mode==="match"){hoopsStartMatch(st.target);return;}
+  hoopsClearPlayState();
+  st.pos.set(0,0,-4.6);st.angle=Math.PI;
+  st.defPos.set(0,0,-6.3);st.defAngle=0;
+  st.possession="player";st.needClear=false;st.needClearDef=false;
+  hoopsSetOwner("player");
+  hoopsSyncDefenderVisible();
   hoopsSyncUI();
+}
+function hoopsCheckBall(next){
+  /* 單挑換邊：進攻方在三分線外發球，防守方站進攻方與籃框之間 */
+  var st=ensureHoopsState();
+  hoopsClearPlayState();
+  st.possession=next;st.needClear=false;st.needClearDef=false;
+  st.defPlan=null;st.defThinkT=0.9;
+  if(next==="player"){
+    st.pos.set(0,0,-4.85);st.angle=Math.PI;
+    st.defPos.set(0.35,0,-6.15);st.defAngle=0;
+  }else{
+    st.defPos.set(0,0,-4.85);st.defAngle=Math.PI;
+    st.pos.set(0.35,0,-6.15);st.angle=0;
+  }
+  hoopsSetOwner(next);
+  hoopsSyncDefenderVisible();
+  hoopsSyncUI();
+}
+function hoopsStartMatch(target){
+  var st=ensureHoopsState();
+  st.mode="match";st.target=target===21?21:11;
+  P.hoopsTarget=st.target;save();
+  st.score=0;st.defScore=0;st.made=0;st.att=0;st.streak=0;st.dunks=0;
+  st.matchOver=false;st.matchRecorded=false;
+  hoopsClosePanels();
+  if(st.pos)hoopsCheckBall("player");
+  hoopsSound("whistle");
+  hoopsFeedback("單挑開始","先到 "+st.target+" 分・你先進攻",2.2);
+  hoopsSyncUI();
+}
+function hoopsStartPractice(){
+  var st=ensureHoopsState();
+  st.mode="practice";st.defScore=0;st.matchOver=false;
+  st.score=0;st.made=0;st.att=0;st.streak=0;st.dunks=0;
+  hoopsClosePanels();
+  if(st.pos)hoopsResetPosition();
+  hoopsFeedback("練習模式",hoopsDefenderActive()
+    ?"防守球員開啟・推搖桿選招式":"自由投籃・推搖桿選招式",1.8);
+  hoopsSyncUI();
+}
+function hoopsClosePanels(){
+  var st=ensureHoopsState();
+  st.settingsOpen=false;st.paused=false;
+  ["hoopsSettings","hoopsEnd"].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)el.classList.remove("show");
+  });
+}
+function hoopsOpenSettings(){
+  var st=ensureHoopsState();
+  if(st.charging&&!st.action){st.charging=false;st.charge=0;}
+  st.settingsOpen=true;st.paused=true;
+  var el=document.getElementById("hoopsSettings");
+  if(el)el.classList.add("show");
+  hoopsSyncSettings();
+}
+function hoopsShowEnd(){
+  var st=ensureHoopsState();
+  var win=st.score>st.defScore;
+  var title=document.getElementById("hoopsEndTitle");
+  var score=document.getElementById("hoopsEndScore");
+  var note=document.getElementById("hoopsEndNote");
+  if(title)title.textContent=win?"你贏了！":"對手獲勝";
+  if(score)score.textContent=st.score+" : "+st.defScore;
+  if(note)note.textContent="單挑戰績 "+(P.hoopsWins||0)+" 勝 "
+    +(P.hoopsLosses||0)+" 敗・命中 "+st.made+"/"+st.att;
+  var el=document.getElementById("hoopsEnd");
+  if(el)el.classList.add("show");
+  st.paused=true;
 }
 function initHoops(){
   var stage=document.getElementById("hoopsStage");
@@ -4223,12 +4458,14 @@ function initHoops(){
     st.renderer.toneMappingExposure=1.12;
     st.renderer.outputColorSpace=THREE.SRGBColorSpace;
     st.renderer.domElement.setAttribute("aria-label",
-      "3D 單人練習籃球場：左手搖桿移動，按住投籃鍵蓄力放開出手");
+      "3D 籃球場：左手搖桿移動選招式，按住投籃鍵蓄力放開出手");
   }
   stage.insertBefore(st.renderer.domElement,stage.firstChild);
   hoopsResize();
   hoopsBindControls(stage);
+  hoopsSyncDefenderVisible();
   hoopsSyncUI();
+  if(st.matchOver)hoopsShowEnd();
   if(st.raf)cancelAnimationFrame(st.raf);
   st.lastT=0;
   st.raf=requestAnimationFrame(hoopsLoop);
@@ -4296,7 +4533,14 @@ function hoopsBindControls(stage){
   }
   var cross=document.getElementById("hoopsCross");
   if(cross)cross.addEventListener("pointerdown",function(e){
-    e.preventDefault();hoopsAudio();hoopsCrossover();
+    e.preventDefault();hoopsAudio();
+    if(ensureHoopsState().mode==="match"
+        &&ensureHoopsState().possession==="def")hoopsStealAttempt();
+    else hoopsCrossover();
+  });
+  var call=document.getElementById("hoopsCall");
+  if(call)call.addEventListener("pointerdown",function(e){
+    e.preventDefault();hoopsAudio();hoopsCallBall();
   });
   stage.addEventListener("contextmenu",function(e){e.preventDefault();});
 }
@@ -4312,12 +4556,24 @@ function hoopsIsThree(){
 }
 function hoopsCrossover(){
   var st=ensureHoopsState();
-  if(!st.hasBall||st.charging||st.action||st.crossT>0)return;
+  if(!st.hasBall||st.charging||st.action||st.crossT>0||st.deadT>0)return;
   st.crossT=0.34;st.crossDir=st.hand;st.hand=-st.hand;
   hoopsSound("squeak");
   var right=hoopsRightVec();
   st.vel.x-=right.x*st.crossDir*2.4;
   st.vel.z-=right.z*st.crossDir*2.4;
+  /* 貼身換手有機會被防守員撥掉，甩開距離再換手比較安全 */
+  if(hoopsDefenderActive()&&st.defPos&&st.possession==="player"){
+    var dd=Math.hypot(st.pos.x-st.defPos.x,st.pos.z-st.defPos.z);
+    if(dd<0.82&&Math.random()<0.22){
+      hoopsSound("steal");
+      st.ballMode="loose";st.owner="none";st.hasBall=false;st.shot=null;
+      st.ballPos.set(st.pos.x,0.55,st.pos.z);
+      st.ballVel.set((Math.random()-0.5)*3,1.6,1.8);
+      hoopsFeedback("被抄截了","貼太近換手被撥掉・快搶回來");
+      hoopsSyncUI();
+    }
+  }
 }
 function hoopsForwardVec(){
   var st=ensureHoopsState();
@@ -4328,135 +4584,377 @@ function hoopsForwardVec(){
 function hoopsRightVec(){
   var f=hoopsForwardVec();return{x:-f.z,z:f.x};
 }
-function hoopsShootPress(){
+function hoopsDefForwardVec(){
   var st=ensureHoopsState();
-  if(!st.hasBall||st.action||st.charging)return;
+  var dx=HOOPS_RIM.x-st.defPos.x,dz=HOOPS_RIM.z-st.defPos.z;
+  var len=Math.hypot(dx,dz)||1;
+  return{x:dx/len,z:dz/len};
+}
+/* 防守干擾程度 0~1：距離越近、防守員跳起來封阻，干擾越大 */
+function hoopsContest(){
+  var st=ensureHoopsState();
+  if(!hoopsDefenderActive()||!st.defPos||st.possession!=="player")return 0;
+  var d=Math.hypot(st.pos.x-st.defPos.x,st.pos.z-st.defPos.z);
+  var c=Math.max(0,Math.min(1,(1.85-d)/1.15));
+  if(st.defContestT>0)c=Math.min(1,c+0.35);
+  return c;
+}
+function hoopsPlayerContest(){
+  var st=ensureHoopsState();
+  if(!st.pos||!st.defPos)return 0;
+  var d=Math.hypot(st.pos.x-st.defPos.x,st.pos.z-st.defPos.z);
+  var c=Math.max(0,Math.min(1,(1.85-d)/1.15));
+  if(st.blockT>0)c=Math.min(1,c+0.4);
+  return c;
+}
+/* 依按投籃當下搖桿相對籃框的方向決定招式（純函式，給按鈕預覽用） */
+function hoopsPreviewMove(){
+  var st=ensureHoopsState();
+  if(!st.pos)return{kind:"shot",style:"",label:"跳投",dur:0.92,ideal:0.72};
+  var input=hoopsInputVector();
   var d=hoopsDistToRim();
   var f=hoopsForwardVec();
   var toward=st.vel.x*f.x+st.vel.z*f.z;
-  if(d<2.7&&(st.sprint||st.speed>2.6||d<1.35)){hoopsStartDunk();return;}
-  if(d<3.5&&toward>1.6){hoopsStartLayup();return;}
+  var sprinting=st.sprint||st.keys.sprint;
+  if(d<2.95&&input.y>-0.35&&(sprinting||st.speed>2.7||d<1.45)
+      &&!(st.pos.z<HOOPS_RIM.z-0.15&&!sprinting)){
+    var style,label;
+    if(Math.abs(input.x)>0.55){style="windmill";label="灌籃・大風車";}
+    else if(input.y>0.55&&sprinting){style="two";label="灌籃・雙手爆扣";}
+    else if(d>2.25&&sprinting){style="tomahawk";label="灌籃・戰斧劈扣";}
+    else if(Math.random()<0.16){style="spin";label="灌籃・轉身灌籃";}
+    else{style="one";label="灌籃・單手劈扣";}
+    return{kind:"dunk",style:style,label:label,dur:0.86,ideal:0.7};
+  }
+  if(d<3.45&&(input.y>0.32||toward>1.7)){
+    var lstyle,llabel;
+    if(Math.abs(input.x)>0.5){lstyle="euro";llabel="上籃・歐洲步";}
+    else if(st.pos.z<HOOPS_RIM.z-0.15){lstyle="reverse";llabel="上籃・反手上籃";}
+    else if(sprinting){lstyle="power";llabel="上籃・強力上籃";}
+    else{lstyle="finger";llabel="上籃・挑籃";}
+    return{kind:"layup",style:lstyle,label:llabel,dur:0.74,ideal:0.68};
+  }
+  if(input.y<-0.42)
+    return{kind:"fade",style:"fade",label:"後仰跳投",dur:0.96,ideal:0.7};
+  if(Math.abs(input.x)>0.52&&Math.abs(input.y)<=0.55)
+    return{kind:"sidestep",style:"sidestep",label:"橫移跳投",dur:0.88,ideal:0.7};
+  if(input.y>0.42)
+    return{kind:"floater",style:"floater",label:"拋投",dur:0.8,ideal:0.66};
+  if(st.speed>2.4)
+    return{kind:"pullup",style:"pullup",label:"急停跳投",dur:0.84,ideal:0.7};
+  return{kind:"shot",style:"",label:"跳投",dur:0.92,ideal:0.72};
+}
+function hoopsShootPress(){
+  var st=ensureHoopsState();
+  if(st.paused||st.matchOver||st.deadT>0)return;
+  if(st.mode==="match"&&st.possession==="def"){hoopsBlockAttempt();return;}
+  if(!st.hasBall||st.action||st.charging)return;
+  if(st.needClear&&hoopsDistToRim()<6.6){
+    hoopsFeedback("先洗球","運到三分線外才能出手");
+    hoopsSound("squeak");return;
+  }
+  var move=hoopsPreviewMove();
+  var input=hoopsInputVector();
+  st.moveKind=move.kind;st.moveStyle=move.style;st.moveLabel=move.label;
+  st.chargeDur=move.dur;st.ideal=move.ideal;
+  st.chargeDir={x:input.x,y:input.y};
   st.charging=true;st.charge=0;
+  var zone=document.getElementById("hoopsMeterZone");
+  if(zone){zone.style.left=((move.ideal-0.055)*100)+"%";zone.style.width="11%";}
+  var meterLabel=document.getElementById("hoopsMeterLabel");
+  if(meterLabel)meterLabel.textContent=move.label+"・綠區放開";
+  if(move.kind==="dunk")hoopsStartDunk(move);
+  else if(move.kind==="layup")hoopsStartLayup(move);
+  hoopsHideHint();
 }
 function hoopsShootRelease(){
   var st=ensureHoopsState();
   if(!st.charging)return;
   st.charging=false;
-  hoopsReleaseShot(st.charge);
-  st.charge=0;
+  var charge=st.charge;st.charge=0;
+  if(st.moveKind==="dunk")hoopsFinishDunk(charge);
+  else if(st.moveKind==="layup")hoopsReleaseLayup(charge);
+  else hoopsReleaseShot(charge);
+}
+function hoopsShotQuality(charge,ideal){
+  var err=charge-ideal,absErr=Math.abs(err);
+  if(absErr<=0.05)return{quality:"excellent",label:"EXCELLENT",err:err,absErr:absErr};
+  if(absErr<=0.11)return{quality:"good",label:"GOOD",err:err,absErr:absErr};
+  if(err<0)return{quality:"early",label:"太早放開",err:err,absErr:absErr};
+  return{quality:"late",label:"太晚放開",err:err,absErr:absErr};
 }
 function hoopsCountAttempt(){
   var st=ensureHoopsState();
   st.att++;P.hoopsAtt=(P.hoopsAtt||0)+1;
 }
+function hoopsLaunchBall(start,target,T,shot){
+  var st=ensureHoopsState(),g=9.8;
+  st.ballPos.copy(start);
+  st.ballVel.set((target.x-start.x)/T,
+    (target.y-start.y+0.5*g*T*T)/T,(target.z-start.z)/T);
+  st.owner="none";st.hasBall=false;st.ballMode="fly";
+  st.shot=shot;
+}
 function hoopsReleaseShot(charge){
   var st=ensureHoopsState();
-  var d=hoopsDistToRim(),three=hoopsIsThree();
-  var err=charge-0.72,absErr=Math.abs(err);
-  var quality,label;
-  if(absErr<=0.05){quality="excellent";label="EXCELLENT";}
-  else if(absErr<=0.11){quality="good";label="GOOD";}
-  else if(err<0){quality="early";label="太早放開";}
-  else{quality="late";label="太晚放開";}
-  var makeProb=quality==="excellent"?1:quality==="good"?0.85
-    :absErr<=0.2?0.48:0.16;
-  if(d>7.5&&quality!=="excellent")makeProb*=0.75;
+  var kind=st.moveKind,d=hoopsDistToRim(),three=hoopsIsThree();
+  var q=hoopsShotQuality(charge,st.ideal);
+  var contest=hoopsContest();
+  /* 被封阻：貼身出手又沒抓準時機，防守員跳起來蓋掉 */
+  if(contest>0.72&&q.quality!=="excellent"
+      &&Math.random()<(contest-0.55)*0.9){
+    var f0=hoopsForwardVec();
+    st.defContestT=0.55;st.defJumpY=0.55;
+    hoopsSound("block");
+    st.ballPos.set(st.pos.x+f0.x*0.4,2.3,st.pos.z+f0.z*0.4);
+    st.ballVel.set(-f0.x*2.4+(Math.random()-0.5)*2,1.2,-f0.z*2.4);
+    st.owner="none";st.hasBall=false;st.ballMode="loose";
+    st.shot={kind:kind,style:st.moveStyle,shooter:"player",points:three?3:2,
+      quality:q.quality,label:st.moveLabel,scored:false,resolved:true,
+      rimHit:false,boardHit:false,t:0,dist:d};
+    st.streak=0;
+    st.action={type:"shot",style:kind,t:0,dur:0.62,startJump:st.jumpY};
+    hoopsCountAttempt();save();
+    hoopsFeedback("被火鍋了！",st.moveLabel+"・拉開距離再出手");
+    hoopsSyncUI();return;
+  }
+  var makeProb=q.quality==="excellent"?1:q.quality==="good"?0.85
+    :q.absErr<=0.2?0.48:0.16;
+  if(kind==="fade"||kind==="sidestep")makeProb*=0.92;
+  if(kind==="floater")makeProb*=d>5?0.72:0.96;
+  if(d>7.5&&q.quality!=="excellent")makeProb*=0.75;
+  if(q.quality!=="excellent")makeProb*=1-contest*0.45;
   var willMake=Math.random()<makeProb;
   var f=hoopsForwardVec(),right=hoopsRightVec();
-  var target={x:HOOPS_RIM.x,y:HOOPS_RIM.y,z:HOOPS_RIM.z};
+  var target={x:HOOPS_RIM.x,y:HOOPS_RIM.y+0.02,z:HOOPS_RIM.z};
   if(!willMake){
-    var along=(err<0?-1:1)*(0.16+absErr*1.5);
+    var along=(q.err<0?-1:1)*(0.16+q.absErr*1.5);
     var lateral=(Math.random()<0.5?-1:1)*(0.1+Math.random()*0.22);
     target.x+=f.x*along+right.x*lateral;
     target.z+=f.z*along+right.z*lateral;
   }
-  var start=new THREE.Vector3(st.pos.x+f.x*0.38,2.32,st.pos.z+f.z*0.38);
-  var T=Math.max(0.82,Math.min(1.5,0.72+d*0.095));
-  var g=9.8;
-  st.ballPos.copy(start);
-  st.ballVel.set((target.x-start.x)/T,
-    (target.y-start.y+0.5*g*T*T)/T,(target.z-start.z)/T);
-  st.hasBall=false;st.ballMode="fly";
-  st.shot={kind:"shot",points:three?3:2,quality:quality,label:label,
-    scored:false,resolved:false,rimHit:false,boardHit:false,t:0,dist:d};
-  st.action={type:"shot",t:0,dur:0.62};
+  var handY=kind==="floater"?2.18:kind==="fade"?2.4:2.34;
+  var start=new THREE.Vector3(st.pos.x+f.x*0.4,
+    handY+st.jumpY*0.55,st.pos.z+f.z*0.4);
+  var T=Math.max(0.94,Math.min(1.68,0.84+d*0.095));
+  if(kind==="floater")T+=0.16; /* 拋投弧線更高、更柔 */
+  hoopsLaunchBall(start,target,T,
+    {kind:kind,style:st.moveStyle,shooter:"player",points:three?3:2,
+     quality:q.quality,label:st.moveLabel,scored:false,resolved:false,
+     rimHit:false,boardHit:false,t:0,dist:d,contest:contest});
+  st.action={type:"shot",style:kind,t:0,dur:0.62,startJump:st.jumpY};
+  if(contest>0.35&&q.quality!=="excellent")st.defContestT=0.5;
   hoopsCountAttempt();save();hoopsSyncUI();
-  hoopsHideHint();
 }
-function hoopsStartDunk(){
+function hoopsStartDunk(move){
   var st=ensureHoopsState();
-  var styles=["one","two","windmill"];
-  var style=styles[Math.floor(Math.random()*styles.length)];
-  st.action={type:"dunk",t:0,dur:1.05,style:style,slammed:false,
-    fromX:st.pos.x,fromZ:st.pos.z};
-  st.shot={kind:"dunk",points:2,quality:"dunk",label:"灌籃",
-    scored:false,resolved:false,rimHit:false,boardHit:false,t:0,
-    dist:hoopsDistToRim()};
-  hoopsCountAttempt();save();hoopsSyncUI();hoopsHideHint();
+  st.action={type:"dunk",t:0,dur:1.15,style:move.style,slammed:false,
+    released:false,fromX:st.pos.x,fromZ:st.pos.z,
+    fromAngle:st.angle,hangT:0};
+  st.shot={kind:"dunk",style:move.style,shooter:"player",points:2,
+    quality:"",label:move.label,scored:false,resolved:false,
+    rimHit:false,boardHit:false,t:0,dist:hoopsDistToRim()};
+  hoopsCountAttempt();save();hoopsSyncUI();
 }
-function hoopsStartLayup(){
-  var st=ensureHoopsState();
-  st.action={type:"layup",t:0,dur:0.78,released:false,
-    fromX:st.pos.x,fromZ:st.pos.z,side:st.pos.x<0?-1:1};
-  st.shot={kind:"layup",points:2,quality:"layup",label:"上籃",
-    scored:false,resolved:false,rimHit:false,boardHit:false,t:0,
-    dist:hoopsDistToRim()};
-  hoopsCountAttempt();save();hoopsSyncUI();hoopsHideHint();
+function hoopsFinishDunk(charge){
+  var st=ensureHoopsState(),act=st.action;
+  if(!act||act.type!=="dunk")return;
+  var q=hoopsShotQuality(charge,st.ideal);
+  var handPos=hoopsHandBallPos();
+  act.released=true;act.quality=q.quality;
+  if(st.shot){st.shot.quality=q.quality;st.shot.releaseLabel=q.label;}
+  var contest=hoopsContest();
+  var poster=q.quality==="excellent"
+    ||(q.quality==="good"&&Math.random()>contest*0.35);
+  if(act.t>=0.42&&(q.quality==="excellent"||poster)){
+    /* 綠區放開：直接把球砸進籃框 */
+    var f=hoopsForwardVec();
+    st.pos.x=HOOPS_RIM.x-f.x*0.42;st.pos.z=HOOPS_RIM.z-f.z*0.42;
+    st.jumpY=Math.max(st.jumpY,1.08);
+    st.ballPos.set(HOOPS_RIM.x,HOOPS_RIM.y+0.12,HOOPS_RIM.z);
+    st.ballVel.set(0,-3.6,0);
+    st.owner="none";st.hasBall=false;st.ballMode="fly";
+    act.slammed=true;act.slamT=act.t;
+    st.rimBendV+=3.6;st.shake=0.55;
+    hoopsSound("dunk");
+    hoopsScoreShot();
+  }else{
+    /* 時機不對：球砸框彈出（太早是把球丟向籃框，太晚是撞前框） */
+    var start=handPos;
+    var front={x:HOOPS_RIM.x+(Math.random()-0.5)*0.2,
+      y:HOOPS_RIM.y+0.05,z:HOOPS_RIM.z+0.24};
+    var T=0.34,g=9.8;
+    st.ballPos.copy(start);
+    st.ballVel.set((front.x-start.x)/T,
+      (front.y-start.y+0.5*g*T*T)/T,(front.z-start.z)/T);
+    st.owner="none";st.hasBall=false;st.ballMode="fly";
+    act.slammed=false;act.clang=true;
+    st.streak=0;
+    hoopsFeedback(q.quality==="early"?"太早放開":"太晚放開",
+      "灌籃投籃條要在綠區放開");
+    hoopsSyncUI();
+  }
 }
-function hoopsReleaseLayup(){
+function hoopsStartLayup(move){
   var st=ensureHoopsState();
-  var makeProb=0.86,willMake=Math.random()<makeProb;
-  var target={x:HOOPS_RIM.x+(willMake?0:(Math.random()<0.5?-0.24:0.24)),
-    y:HOOPS_RIM.y+0.05,z:HOOPS_RIM.z+(willMake?0:0.1)};
-  var start=st.ballPos.clone();
-  var T=0.52,g=9.8;
-  st.ballVel.set((target.x-start.x)/T,
-    (target.y-start.y+0.5*g*T*T)/T,(target.z-start.z)/T);
-  st.hasBall=false;st.ballMode="fly";
+  st.action={type:"layup",t:0,dur:0.82,released:false,style:move.style,
+    fromX:st.pos.x,fromZ:st.pos.z,side:st.pos.x<0?-1:1,
+    dirX:st.chargeDir.x};
+  st.shot={kind:"layup",style:move.style,shooter:"player",points:2,
+    quality:"",label:move.label,scored:false,resolved:false,
+    rimHit:false,boardHit:false,t:0,dist:hoopsDistToRim()};
+  hoopsCountAttempt();save();hoopsSyncUI();
+}
+function hoopsReleaseLayup(charge){
+  var st=ensureHoopsState(),act=st.action;
+  if(!act||act.type!=="layup")return;
+  var q=hoopsShotQuality(charge,st.ideal);
+  var start=hoopsHandBallPos();
+  act.released=true;act.quality=q.quality;
+  var contest=hoopsContest();
+  if(contest>0.78&&q.quality!=="excellent"&&Math.random()<0.4){
+    st.defContestT=0.55;st.defJumpY=0.55;
+    hoopsSound("block");
+    var start0=start;
+    st.ballPos.copy(start0);
+    st.ballVel.set((Math.random()-0.5)*3,1.4,2.2);
+    st.owner="none";st.hasBall=false;st.ballMode="loose";
+    if(st.shot){st.shot.quality=q.quality;st.shot.resolved=true;}
+    st.streak=0;
+    hoopsFeedback("上籃被蓋！","假動作晃開防守再上");
+    hoopsSyncUI();return;
+  }
+  var makeProb=q.quality==="excellent"?0.98:q.quality==="good"?0.9
+    :q.absErr<=0.2?0.58:0.3;
+  makeProb*=1-contest*0.3;
+  var willMake=Math.random()<makeProb;
+  var side=act.side;
+  var target;
+  if(act.style==="reverse"){
+    target={x:HOOPS_RIM.x-side*0.1,y:HOOPS_RIM.y+0.14,
+      z:HOOPS_RIM.z-0.05};
+  }else{
+    target={x:HOOPS_RIM.x+(willMake?0:side*0.26),
+      y:HOOPS_RIM.y+(willMake?0.14:0.05),
+      z:HOOPS_RIM.z+(willMake?0:0.12)};
+  }
+  if(!willMake&&act.style==="reverse")target.x+=side*0.3;
+  var T=act.style==="finger"?0.68:act.style==="euro"?0.6:0.56;
+  if(st.shot){st.shot.quality=q.quality;st.shot.releaseLabel=q.label;}
+  hoopsLaunchBall(start,target,T,st.shot);
 }
 function hoopsScoreShot(){
   var st=ensureHoopsState(),shot=st.shot;
   if(!shot||shot.scored)return;
   shot.scored=true;shot.resolved=true;
-  st.made++;st.streak++;st.score+=shot.points;
-  if(shot.kind==="dunk"){st.dunks++;P.hoopsDunks=(P.hoopsDunks||0)+1;}
-  P.hoopsMade=(P.hoopsMade||0)+1;
-  if(st.streak>(P.hoopsBestStreak||0))P.hoopsBestStreak=st.streak;
-  save();
   st.netT=1;
-  st.netSwayX=st.ballVel.x*0.35;st.netSwayZ=st.ballVel.z*0.35;
-  var swish=!shot.rimHit&&!shot.boardHit&&shot.kind==="shot";
-  if(shot.kind==="dunk"){
-    hoopsFeedback("灌籃！","+2・"+(st.action&&st.action.style==="windmill"
-      ?"大風車":st.action&&st.action.style==="two"?"雙手爆扣":"單手劈扣"));
-  }else if(swish){
+  st.netSwayX=st.ballVel.x*0.3;st.netSwayZ=st.ballVel.z*0.3;
+  if(shot.shooter==="def"){
+    st.defScore+=shot.points;st.defCelebrateT=0.9;
     hoopsSound("swish");hoopsSound("cheer");
-    hoopsFeedback(shot.quality==="excellent"?"空心入網！":"刷網！",
-      (shot.points===3?"三分":"兩分")+"・"+shot.label
-      +(st.streak>=3?"・連進 "+st.streak:""));
+    hoopsFeedback(shot.kind==="dunk"?"對手灌籃！":"對手命中",
+      "+"+shot.points+"・"+shot.label+"・比分 "+st.score+" : "+st.defScore);
   }else{
-    hoopsSound("cheer");
-    hoopsFeedback(shot.points===3?"三分命中！":"命中！",
-      shot.kind==="layup"?"上籃得手":shot.label
-      +(st.streak>=3?"・連進 "+st.streak:""));
+    st.made++;st.streak++;st.score+=shot.points;
+    if(shot.kind==="dunk"){st.dunks++;P.hoopsDunks=(P.hoopsDunks||0)+1;}
+    P.hoopsMade=(P.hoopsMade||0)+1;
+    if(st.streak>(P.hoopsBestStreak||0))P.hoopsBestStreak=st.streak;
+    save();
+    var swish=!shot.rimHit&&!shot.boardHit&&shot.kind!=="dunk"
+      &&shot.kind!=="layup";
+    var qualityText=shot.quality==="excellent"?"EXCELLENT"
+      :shot.quality==="good"?"GOOD":shot.label;
+    if(shot.kind==="dunk"){
+      hoopsFeedback("灌籃！","+2・"+shot.label.replace("灌籃・","")
+        +"・"+qualityText);
+    }else if(swish){
+      hoopsSound("swish");hoopsSound("cheer");
+      hoopsFeedback(shot.quality==="excellent"?"空心入網！":"刷網！",
+        shot.label+"・"+(shot.points===3?"三分":"兩分")+"・"+qualityText
+        +(st.streak>=3?"・連進 "+st.streak:""));
+    }else{
+      hoopsSound("cheer");
+      hoopsFeedback(shot.points===3?"三分命中！":"命中！",
+        shot.label+"・"+qualityText
+        +(st.streak>=3?"・連進 "+st.streak:""));
+    }
+    st.celebrateT=0.7;
   }
-  st.celebrateT=0.7;
+  if(st.mode==="match"){
+    if(st.score>=st.target||st.defScore>=st.target){
+      st.deadT=1.5;st.nextPossession="end";
+    }else{
+      st.deadT=1.45;
+      st.nextPossession=shot.shooter==="player"?"def":"player";
+    }
+  }
   hoopsSyncUI();
 }
 function hoopsResolveMiss(){
   var st=ensureHoopsState(),shot=st.shot;
   if(!shot||shot.resolved)return;
-  shot.resolved=true;st.streak=0;
-  hoopsFeedback(shot.rimHit?"打鐵了":"沒進",shot.label+"・走過去撿球再來");
+  shot.resolved=true;
+  if(shot.shooter==="def"){
+    hoopsFeedback("守住了！",shot.label+"沒進・搶籃板反攻");
+  }else{
+    st.streak=0;
+    hoopsFeedback(shot.rimHit?"打鐵了":"沒進",
+      shot.label+(shot.releaseLabel&&shot.quality!=="good"
+        &&shot.quality!=="excellent"?"・"+shot.releaseLabel:"")
+      +(st.mode==="match"?"・快搶籃板":"・按要球或走過去撿"));
+  }
   save();hoopsSyncUI();
 }
-function hoopsFetchBall(){
+function hoopsCallBall(){
   var st=ensureHoopsState();
-  if(st.hasBall||st.ballMode!=="loose")return;
-  var dx=st.pos.x-st.ballPos.x,dz=st.pos.z-st.ballPos.z;
-  var d=Math.hypot(dx,dz)||1;
-  st.ballVel.set(dx/d*Math.min(6,d*1.6),3.4,dz/d*Math.min(6,d*1.6));
-  st.ballMode="fly";st.shot=null;
+  if(st.paused||st.matchOver||st.deadT>0)return;
+  if(st.hasBall){hoopsFeedback("球在你手上","推搖桿選招式出手",1.1);return;}
+  if(st.mode==="match"){
+    hoopsFeedback("單挑中不能要球","靠搶籃板把球權拿回來",1.3);return;
+  }
+  if(st.ballMode==="return")return;
+  if(st.shot&&!st.shot.resolved&&st.ballMode==="fly"){
+    hoopsFeedback("出手中","等球落地再要球",1.1);return;
+  }
+  /* 球直接自己飛回來：弧線傳球到玩家手上 */
+  st.returnFrom=st.ballPos.clone();
+  var d=Math.hypot(st.pos.x-st.ballPos.x,st.pos.z-st.ballPos.z);
+  st.returnDur=Math.max(0.38,Math.min(0.85,d*0.11));
+  st.returnT=0;st.ballMode="return";st.owner="none";st.shot=null;
+  hoopsSound("pass");
+  hoopsSyncUI();
+}
+function hoopsFetchBall(){hoopsCallBall();}
+function hoopsStealAttempt(){
+  var st=ensureHoopsState();
+  if(st.paused||st.matchOver||st.deadT>0||st.stealCd>0)return;
+  st.stealCd=0.85;st.stealT=0.36;
+  hoopsSound("squeak");
+  var d=Math.hypot(st.pos.x-st.defPos.x,st.pos.z-st.defPos.z);
+  var aiBusy=st.defAction&&st.defAction.t>0.15;
+  if(d<1.05&&!aiBusy&&Math.random()<0.55){
+    hoopsSound("steal");
+    st.ballMode="loose";st.owner="none";st.hasBall=false;st.shot=null;
+    st.ballPos.set(st.defPos.x,0.55,st.defPos.z);
+    var f=hoopsForwardVec();
+    st.ballVel.set(f.x*1.6+(Math.random()-0.5)*1.6,1.5,f.z*1.6+1.2);
+    st.defPlan=null;st.defThinkT=0.7;
+    hoopsFeedback("抄截成功！","快把球撿起來反攻");
+  }else{
+    /* 撲空：身體往前撲、短暫失位 */
+    var dx=st.defPos.x-st.pos.x,dz=st.defPos.z-st.pos.z;
+    var len=Math.hypot(dx,dz)||1;
+    st.vel.x+=dx/len*2.6;st.vel.z+=dz/len*2.6;
+    if(d<1.4)hoopsFeedback("抄截撲空","被晃開了・快回防",1.1);
+  }
+  hoopsSyncUI();
+}
+function hoopsBlockAttempt(){
+  var st=ensureHoopsState();
+  if(st.paused||st.matchOver||st.deadT>0||st.action||st.blockT>0)return;
+  st.blockT=0.62;
+  st.action={type:"block",t:0,dur:0.62};
+  hoopsSound("squeak");
 }
 function hoopsHideHint(){
   var hint=document.getElementById("hoopsHint");
@@ -4487,9 +4985,44 @@ function hoopsLoop(ts){
 }
 function hoopsUpdate(dt){
   var st=ensureHoopsState();
+  if(st.paused)return;
+  /* 計時器集中遞減，避免不同分支漏扣或重複扣 */
+  ["crossT","landT","celebrateT","stealCd","stealT",
+   "defContestT","defCelebrateT","defLandT","defCrossT"].forEach(function(k){
+    if(st[k]>0)st[k]=Math.max(0,st[k]-dt);
+  });
+  if(st.blockT>0)st.blockT=Math.max(0,st.blockT-dt);
+  /* 投籃條：所有招式（含上籃、灌籃）都靠放開時機決定品質 */
+  if(st.charging){
+    st.charge+=dt/st.chargeDur;
+    if(st.charge>=1)hoopsShootRelease();
+  }
+  if(st.deadT>0){
+    st.deadT-=dt;
+    if(st.deadT<=0){
+      if(st.nextPossession==="end"){
+        st.matchOver=true;st.nextPossession=null;
+        if(!st.matchRecorded){
+          st.matchRecorded=true;
+          if(st.score>st.defScore)P.hoopsWins=(P.hoopsWins||0)+1;
+          else P.hoopsLosses=(P.hoopsLosses||0)+1;
+          save();
+        }
+        hoopsSound("whistle");
+        hoopsShowEnd();hoopsSyncUI();
+      }else if(st.nextPossession){
+        var next=st.nextPossession;
+        hoopsCheckBall(next);
+        hoopsFeedback(next==="player"?"換你進攻":"對手進攻",
+          "比分 "+st.score+" : "+st.defScore+"・先到 "+st.target+" 分",1.5);
+      }
+    }
+  }
   hoopsUpdatePlayer(dt);
+  hoopsUpdateDefender(dt);
   hoopsUpdateBall(dt);
   hoopsPosePlayer(dt);
+  hoopsPoseDefender(dt);
   hoopsUpdateNet(dt);
   hoopsUpdateCamera(dt);
   /* 投籃條與按鈕標籤 */
@@ -4501,12 +5034,34 @@ function hoopsUpdate(dt){
   if(fill&&st.charging)fill.style.width=Math.min(100,st.charge*100)+"%";
   var shootBtn=document.getElementById("hoopsShoot");
   if(shootBtn){
-    var d=hoopsDistToRim();
-    var label=!st.hasBall?"投籃":d<2.7?"灌籃":d<3.5?"上籃":"投籃";
+    var label;
+    if(st.mode==="match"&&st.possession==="def")label="封阻";
+    else if(st.charging)label=st.moveLabel.split("・")[0];
+    else if(st.hasBall){
+      var kind=hoopsPreviewMove().kind;
+      label=kind==="dunk"?"灌籃":kind==="layup"?"上籃":kind==="fade"?"後仰"
+        :kind==="floater"?"拋投":kind==="sidestep"?"橫移"
+        :kind==="pullup"?"急停":"投籃";
+    }else label="投籃";
     if(label!==st.shootLabel){
       st.shootLabel=label;
-      shootBtn.innerHTML=label+"<small>HOLD</small>";
+      shootBtn.innerHTML=label+"<small>"
+        +(label==="封阻"?"BLOCK":"HOLD")+"</small>";
     }
+  }
+  var crossBtn=document.getElementById("hoopsCross");
+  if(crossBtn){
+    var clabel=(st.mode==="match"&&st.possession==="def")?"抄截":"換手";
+    if(clabel!==st.crossLabel){
+      st.crossLabel=clabel;
+      crossBtn.innerHTML=clabel+"<small>"
+        +(clabel==="抄截"?"STEAL":"CROSS")+"</small>";
+    }
+  }
+  var callBtn=document.getElementById("hoopsCall");
+  if(callBtn){
+    var dim=st.hasBall||st.mode==="match";
+    if(dim!==st.callDim){st.callDim=dim;callBtn.classList.toggle("dim",dim);}
   }
   if(st.feedbackT>0){
     st.feedbackT-=dt;
@@ -4516,7 +5071,7 @@ function hoopsUpdate(dt){
     }
   }
   st.hintT+=dt;
-  if(st.hintT>9)hoopsHideHint();
+  if(st.hintT>11)hoopsHideHint();
 }
 function hoopsInputVector(){
   var st=ensureHoopsState();
@@ -4527,6 +5082,12 @@ function hoopsInputVector(){
   if(len>1){x/=len;y/=len;}
   return{x:x,y:y,mag:Math.min(1,len)};
 }
+function hoopsClampCourt(pos){
+  pos.x=Math.max(-7.1,Math.min(7.1,pos.x));
+  pos.z=Math.max(-12.9,Math.min(7.1,pos.z));
+  var px=pos.x,pz=pos.z-(-13.7),pd=Math.hypot(px,pz);
+  if(pd<0.85&&pd>0.001){pos.x=px/pd*0.85;pos.z=-13.7+pz/pd*0.85;}
+}
 function hoopsUpdatePlayer(dt){
   var st=ensureHoopsState();
   var act=st.action;
@@ -4534,96 +5095,160 @@ function hoopsUpdatePlayer(dt){
     act.t+=dt;
     if(act.type==="shot"){
       var p=Math.min(1,act.t/act.dur);
-      st.jumpY=Math.sin(p*Math.PI)*0.52;
-      st.pos.x+=st.vel.x*dt*0.25;st.pos.z+=st.vel.z*dt*0.25;
-      if(p>=1){st.action=null;st.jumpY=0;st.landT=0.22;}
+      var jumpAmp=(act.style==="shot"||act.style==="pullup"||!act.style)
+        ?0.52:0.14;
+      st.jumpY=(act.startJump||0)*(1-p*p)+Math.sin(p*Math.PI)*jumpAmp;
+      st.pos.x+=st.vel.x*dt*0.3;st.pos.z+=st.vel.z*dt*0.3;
+      hoopsClampCourt(st.pos);
+      if(p>=1){st.action=null;st.jumpY=0;st.landT=0.24;st.vel.set(0,0,0);}
+    }else if(act.type==="block"){
+      var bp=Math.min(1,act.t/act.dur);
+      st.jumpY=Math.sin(bp*Math.PI)*0.74;
+      st.vel.x*=Math.pow(0.01,dt);st.vel.z*=Math.pow(0.01,dt);
+      st.pos.x+=st.vel.x*dt;st.pos.z+=st.vel.z*dt;
+      hoopsClampCourt(st.pos);
+      if(bp>=1){st.action=null;st.jumpY=0;st.landT=0.22;}
     }else if(act.type==="dunk"){
       hoopsUpdateDunk(dt,act);
     }else if(act.type==="layup"){
       hoopsUpdateLayup(dt,act);
     }
     st.speed=Math.hypot(st.vel.x,st.vel.z);
+    st.runPhase+=dt*(2.2+st.speed*1.6);
     return;
   }
   if(st.charging){
-    st.charge+=dt/0.92;
-    st.vel.x*=Math.pow(0.001,dt);st.vel.z*=Math.pow(0.001,dt);
+    /* 蓄力期間依招式漂移／起跳：後仰往後飄、橫移往側邊跳、
+       拋投繼續往籃框滑、一般跳投收球急停 */
+    var f0=hoopsForwardVec(),right0=hoopsRightVec();
+    var dir=st.chargeDir,kind=st.moveKind;
+    var tx=0,tz=0;
+    if(kind==="fade"){
+      tx=-f0.x*1.75+right0.x*dir.x*1.25;
+      tz=-f0.z*1.75+right0.z*dir.x*1.25;
+    }else if(kind==="sidestep"){
+      var sideSign=dir.x<0?-1:1;
+      var hop=2.35*Math.max(0,1-st.charge*1.15);
+      tx=right0.x*sideSign*hop;tz=right0.z*sideSign*hop;
+    }else if(kind==="floater"){
+      var glide=Math.max(1.05,st.speed*0.82);
+      tx=f0.x*glide+right0.x*dir.x*0.55;
+      tz=f0.z*glide+right0.z*dir.x*0.55;
+    }
+    var blend=Math.min(1,dt*7);
+    st.vel.x+=(tx-st.vel.x)*blend;
+    st.vel.z+=(tz-st.vel.z)*blend;
+    st.pos.x+=st.vel.x*dt;st.pos.z+=st.vel.z*dt;
+    hoopsClampCourt(st.pos);
     st.speed=Math.hypot(st.vel.x,st.vel.z);
-    var f0=hoopsForwardVec();
-    st.angle=hoopsLerpAngle(st.angle,Math.atan2(f0.x,f0.z),dt*10);
-    if(st.charge>=1){st.charging=false;hoopsReleaseShot(1);st.charge=0;}
+    st.runPhase+=dt*(2.2+st.speed*1.7);
+    st.angle=hoopsLerpAngle(st.angle,Math.atan2(f0.x,f0.z),dt*11);
+    var jp=Math.min(1,st.charge/Math.max(0.01,st.ideal));
+    if(kind==="fade"||kind==="sidestep")
+      st.jumpY=Math.sin(jp*Math.PI*0.58)*0.54;
+    else if(kind==="floater")
+      st.jumpY=Math.sin(jp*Math.PI*0.55)*0.37;
+    else st.jumpY=0;
     return;
   }
   var input=hoopsInputVector();
   var f=hoopsForwardVec(),right=hoopsRightVec();
   var sprinting=st.sprint||st.keys.sprint;
   var maxSpeed=(sprinting?5.7:3.3)*input.mag;
-  var tx=(right.x*input.x+f.x*input.y)*(input.mag?maxSpeed/Math.max(input.mag,0.001):0);
-  var tz=(right.z*input.x+f.z*input.y)*(input.mag?maxSpeed/Math.max(input.mag,0.001):0);
-  if(input.mag<0.08){tx=0;tz=0;}
+  var tx2=(right.x*input.x+f.x*input.y)*(input.mag?maxSpeed/Math.max(input.mag,0.001):0);
+  var tz2=(right.z*input.x+f.z*input.y)*(input.mag?maxSpeed/Math.max(input.mag,0.001):0);
+  if(input.mag<0.08){tx2=0;tz2=0;}
+  if(st.stealT>0){tx2*=0.35;tz2*=0.35;}
   var accel=input.mag>0.08?7.5:9;
-  st.vel.x+=(tx-st.vel.x)*Math.min(1,accel*dt);
-  st.vel.z+=(tz-st.vel.z)*Math.min(1,accel*dt);
+  st.vel.x+=(tx2-st.vel.x)*Math.min(1,accel*dt);
+  st.vel.z+=(tz2-st.vel.z)*Math.min(1,accel*dt);
   st.pos.x+=st.vel.x*dt;st.pos.z+=st.vel.z*dt;
-  /* 球場邊界與籃架支柱碰撞 */
-  st.pos.x=Math.max(-7.1,Math.min(7.1,st.pos.x));
-  st.pos.z=Math.max(-12.9,Math.min(7.1,st.pos.z));
-  var px=st.pos.x-0,pz=st.pos.z-(-13.7),pd=Math.hypot(px,pz);
-  if(pd<0.85&&pd>0.001){st.pos.x=px/pd*0.85;st.pos.z=-13.7+pz/pd*0.85;}
+  hoopsClampCourt(st.pos);
+  /* 與防守員的身體碰撞：不能直接穿過去 */
+  if(hoopsDefenderActive()&&st.defPos){
+    var dx=st.pos.x-st.defPos.x,dz=st.pos.z-st.defPos.z;
+    var dd=Math.hypot(dx,dz);
+    if(dd<0.62&&dd>0.001){
+      st.pos.x=st.defPos.x+dx/dd*0.62;
+      st.pos.z=st.defPos.z+dz/dd*0.62;
+      st.vel.x*=0.55;st.vel.z*=0.55;
+    }
+  }
   st.speed=Math.hypot(st.vel.x,st.vel.z);
   st.runPhase+=dt*(2.2+st.speed*1.85);
   if(st.speed>0.45){
     st.angle=hoopsLerpAngle(st.angle,Math.atan2(st.vel.x,st.vel.z),dt*11);
-  }else if(st.hasBall){
+  }else if(st.hasBall||st.possession==="def"){
     st.angle=hoopsLerpAngle(st.angle,Math.atan2(f.x,f.z),dt*6);
   }
-  if(st.crossT>0)st.crossT-=dt;
-  if(st.landT>0)st.landT-=dt;
-  if(st.celebrateT>0)st.celebrateT-=dt;
   st.jumpY=0;
+  if(st.needClear&&st.hasBall&&hoopsDistToRim()>=6.7){
+    st.needClear=false;
+    hoopsFeedback("洗球完成","可以出手了",1.1);
+    hoopsSyncUI();
+  }
 }
 function hoopsUpdateDunk(dt,act){
   var st=ensureHoopsState();
   var f=hoopsForwardVec();
   var targetX=HOOPS_RIM.x-f.x*0.42,targetZ=HOOPS_RIM.z-f.z*0.42;
-  if(act.t<0.62){
-    var p=act.t/0.62,ease=1-Math.pow(1-p,2);
-    st.pos.x=act.fromX+(targetX-act.fromX)*ease;
-    st.pos.z=act.fromZ+(targetZ-act.fromZ)*ease;
-    st.jumpY=Math.sin(Math.min(1,p*1.08)*Math.PI*0.62)*1.18;
-    st.angle=hoopsLerpAngle(st.angle,Math.atan2(f.x,f.z),dt*14);
-    st.runPhase+=dt*13;
-  }else if(!act.slammed){
-    act.slammed=true;
-    st.pos.x=targetX;st.pos.z=targetZ;st.jumpY=1.12;
-    st.ballPos.set(HOOPS_RIM.x,HOOPS_RIM.y+0.1,HOOPS_RIM.z);
-    st.ballVel.set(0,-3.4,0);
-    st.hasBall=false;st.ballMode="fly";
-    st.rimBendV+=3.4;st.shake=0.5;
-    hoopsSound("dunk");
-    hoopsScoreShot();
-  }else if(act.t<0.86){
-    st.jumpY=1.12-(act.t-0.62)*0.35; /* 掛框 */
+  if(!act.released){
+    if(act.t<0.62){
+      var p=act.t/0.62,ease=1-Math.pow(1-p,2);
+      st.pos.x=act.fromX+(targetX-act.fromX)*ease;
+      st.pos.z=act.fromZ+(targetZ-act.fromZ)*ease;
+      st.jumpY=Math.sin(Math.min(1,p*1.08)*Math.PI*0.62)*1.2;
+      if(act.style==="spin")st.angle+=dt*10.5;
+      else st.angle=hoopsLerpAngle(st.angle,Math.atan2(f.x,f.z),dt*14);
+      st.runPhase+=dt*13;
+    }else{
+      /* 到框邊等放開：掛在空中，投籃條跑完會自動放開（太晚） */
+      st.pos.x=targetX;st.pos.z=targetZ;st.jumpY=1.14;
+      st.angle=hoopsLerpAngle(st.angle,Math.atan2(f.x,f.z),dt*14);
+    }
+    return;
+  }
+  if(act.slammed){
+    var hangEnd=(act.slamT||0.62)+0.3;
+    if(act.t<hangEnd){
+      st.jumpY=1.12-(act.t-(act.slamT||0.62))*0.22;
+    }else{
+      var q=Math.min(1,(act.t-hangEnd)/0.3);
+      st.jumpY=Math.max(0,1.05*(1-q*q));
+      if(q>=1){st.action=null;st.jumpY=0;st.landT=0.3;st.vel.set(0,0,0);}
+    }
   }else{
-    var q=Math.min(1,(act.t-0.86)/0.19);
-    st.jumpY=1.04*(1-q*q);
-    if(q>=1){st.action=null;st.jumpY=0;st.landT=0.3;st.vel.set(0,0,0);}
+    var q2=Math.min(1,Math.max(0,(act.t-0.55))/0.42);
+    st.jumpY=Math.max(0,st.jumpY-dt*2.6);
+    if(act.t>=1.02||(q2>=1&&st.jumpY<=0)){
+      st.action=null;st.jumpY=0;st.landT=0.28;st.vel.set(0,0,0);
+    }
   }
 }
 function hoopsUpdateLayup(dt,act){
   var st=ensureHoopsState();
-  var f=hoopsForwardVec();
-  var targetX=HOOPS_RIM.x+act.side*0.55,targetZ=HOOPS_RIM.z-f.z*0.7;
+  var f=hoopsForwardVec(),right=hoopsRightVec();
+  var targetX,targetZ;
+  if(act.style==="reverse"){
+    targetX=HOOPS_RIM.x+act.side*0.52;targetZ=HOOPS_RIM.z-0.62;
+  }else{
+    targetX=HOOPS_RIM.x+act.side*0.55;targetZ=HOOPS_RIM.z-f.z*0.72;
+  }
   var p=Math.min(1,act.t/act.dur);
   var ease=1-Math.pow(1-p,2);
   st.pos.x=act.fromX+(targetX-act.fromX)*ease;
   st.pos.z=act.fromZ+(targetZ-act.fromZ)*ease;
-  st.jumpY=Math.sin(p*Math.PI)*0.78;
-  st.angle=hoopsLerpAngle(st.angle,Math.atan2(f.x,f.z),dt*12);
-  st.runPhase+=dt*12;
-  if(!act.released&&act.t>=0.42){
-    act.released=true;hoopsReleaseLayup();
+  if(act.style==="euro"){
+    /* 歐洲步：先往一邊跨、再蛇形切回另一邊 */
+    var sway=Math.sin(p*Math.PI*1.6)*0.42*(act.dirX<0?-1:1);
+    st.pos.x+=right.x*sway;st.pos.z+=right.z*sway;
   }
+  var jumpAmp=act.style==="power"?0.86:act.style==="finger"?0.66:0.78;
+  st.jumpY=Math.sin(p*Math.PI)*jumpAmp;
+  var targetAngle=Math.atan2(f.x,f.z)
+    +(act.style==="reverse"?Math.sin(p*Math.PI)*1.5*act.side:0);
+  st.angle=hoopsLerpAngle(st.angle,targetAngle,dt*12);
+  st.runPhase+=dt*12;
   if(p>=1){st.action=null;st.jumpY=0;st.landT=0.26;st.vel.set(0,0,0);}
 }
 function hoopsLerpAngle(a,b,t){
@@ -4637,23 +5262,31 @@ function hoopsHandBallPos(){
   var f={x:Math.sin(st.angle),z:Math.cos(st.angle)};
   var right={x:-f.z,z:f.x};
   var act=st.action;
-  if(st.charging){
-    var raise=Math.min(1,st.charge/0.72);
-    return new THREE.Vector3(st.pos.x+f.x*0.36,
-      1.15+raise*1.05,st.pos.z+f.z*0.36);
+  if(st.charging&&!act){
+    var raise=Math.min(1,st.charge/st.ideal);
+    if(st.moveKind==="floater")
+      return new THREE.Vector3(st.pos.x+f.x*0.46+right.x*0.18,
+        1.5+raise*0.72+st.jumpY*0.5,st.pos.z+f.z*0.46+right.z*0.18);
+    if(st.moveKind==="fade")
+      return new THREE.Vector3(st.pos.x+f.x*0.3,
+        1.35+raise*1.05+st.jumpY*0.55,st.pos.z+f.z*0.3);
+    return new THREE.Vector3(st.pos.x+f.x*0.38,
+      1.12+raise*1.12+st.jumpY*0.5,st.pos.z+f.z*0.38);
   }
-  if(act&&act.type==="dunk"&&!act.slammed){
+  if(act&&act.type==="dunk"&&!act.released){
     var p=Math.min(1,act.t/0.62);
-    var wind=act.style==="windmill"?Math.sin(p*Math.PI*2)*0.55:0;
+    var wind=act.style==="windmill"?Math.sin(p*Math.PI*2)*0.58:0;
+    var back=act.style==="tomahawk"?Math.sin(p*Math.PI)*-0.34:0.34;
     return new THREE.Vector3(
-      st.pos.x+f.x*0.34+right.x*wind,
-      st.jumpY+1.7+p*1.35+(act.style==="windmill"?Math.cos(p*Math.PI*2)*0.22:0),
-      st.pos.z+f.z*0.34+right.z*wind);
+      st.pos.x+f.x*back+right.x*wind,
+      st.jumpY+1.72+p*1.32+(act.style==="windmill"?Math.cos(p*Math.PI*2)*0.24:0),
+      st.pos.z+f.z*back+right.z*wind);
   }
   if(act&&act.type==="layup"&&!act.released){
-    return new THREE.Vector3(st.pos.x+f.x*0.4+right.x*0.24,
-      st.jumpY+1.55+Math.min(1,act.t/0.42)*0.85,
-      st.pos.z+f.z*0.4+right.z*0.24);
+    var lp=Math.min(1,act.t/0.55);
+    return new THREE.Vector3(st.pos.x+f.x*0.42+right.x*0.24,
+      st.jumpY+1.5+lp*0.88,
+      st.pos.z+f.z*0.42+right.z*0.24);
   }
   /* 運球：球在慣用手側上下彈跳，換手時橫越身前 */
   var speedFactor=Math.min(1,st.speed/4);
@@ -4663,52 +5296,137 @@ function hoopsHandBallPos(){
   if(st.prevBounce!==0&&((st.prevBounce<0&&sinNow>=0)||(st.prevBounce>0&&sinNow<=0)))
     hoopsSound("dribble");
   st.prevBounce=sinNow;
-  var side=st.hand*0.46,front=0.16,height=0.12+bounce*(0.52+speedFactor*0.2);
+  var side=st.hand*0.5,front=0.18,
+    height=HOOPS_BALL_R+bounce*(0.5+speedFactor*0.2);
   if(st.crossT>0){
     var cp=1-st.crossT/0.34;
-    side=st.crossDir*0.46*Math.cos(cp*Math.PI);
-    front=0.42; height=0.12+Math.sin(cp*Math.PI)*0.3;
+    side=st.crossDir*0.5*Math.cos(cp*Math.PI);
+    front=0.46;height=HOOPS_BALL_R+Math.sin(cp*Math.PI)*0.32;
   }
   return new THREE.Vector3(st.pos.x+right.x*side+f.x*front,
     height,st.pos.z+right.z*side+f.z*front);
 }
+function hoopsDefHandBallPos(){
+  var st=ensureHoopsState();
+  var f={x:Math.sin(st.defAngle),z:Math.cos(st.defAngle)};
+  var right={x:-f.z,z:f.x};
+  var act=st.defAction;
+  if(act&&!act.released){
+    var p=Math.min(1,act.t/0.55);
+    return new THREE.Vector3(st.defPos.x+f.x*0.42,
+      1.25+p*1.15+st.defJumpY*0.55,st.defPos.z+f.z*0.42);
+  }
+  var speedFactor=Math.min(1,st.defSpeed/4);
+  st.defDribblePhase+=0.016*(5.2+speedFactor*4.5);
+  var bounce=Math.abs(Math.sin(st.defDribblePhase));
+  var sinNow=Math.sin(st.defDribblePhase);
+  if(st.defPrevBounce!==0
+      &&((st.defPrevBounce<0&&sinNow>=0)||(st.defPrevBounce>0&&sinNow<=0)))
+    hoopsSound("dribble");
+  st.defPrevBounce=sinNow;
+  var side=st.defHand*0.5,front=0.18,
+    height=HOOPS_BALL_R+bounce*(0.5+speedFactor*0.2);
+  if(st.defCrossT>0){
+    var cp=1-st.defCrossT/0.34;
+    side=-st.defHand*0.5*Math.cos(cp*Math.PI);
+    front=0.46;height=HOOPS_BALL_R+Math.sin(cp*Math.PI)*0.32;
+  }
+  return new THREE.Vector3(st.defPos.x+right.x*side+f.x*front,
+    height,st.defPos.z+right.z*side+f.z*front);
+}
+function hoopsPickup(who){
+  var st=ensureHoopsState();
+  if(st.shot&&!st.shot.resolved)hoopsResolveMiss();
+  st.shot=null;st.ballVel.set(0,0,0);
+  hoopsSound("catch");
+  if(who==="player"){
+    var wasDef=st.possession==="def";
+    st.possession="player";
+    st.needClear=wasDef&&st.mode==="match"&&hoopsDistToRim()<6.6;
+    hoopsSetOwner("player");
+    if(wasDef&&st.mode==="match")
+      hoopsFeedback(st.needClear?"搶到籃板":"球權回來",
+        st.needClear?"先洗球到三分線外":"換你進攻",1.3);
+  }else{
+    if(st.mode!=="match"){
+      /* 練習模式：防守員搶到球會傳回給你，不用自己跑去撿 */
+      st.returnFrom=st.ballPos.clone();
+      st.returnDur=0.55;st.returnT=0;st.ballMode="return";st.owner="none";
+      hoopsSound("pass");
+      hoopsFeedback("防守員傳回來","接球繼續進攻",1.2);
+    }else{
+      var wasPlayer=st.possession==="player";
+      st.possession="def";
+      var dd=Math.hypot(st.defPos.x-HOOPS_RIM.x,st.defPos.z-HOOPS_RIM.z);
+      st.needClearDef=wasPlayer&&dd<6.6;
+      st.defPlan=null;st.defThinkT=0.55;
+      hoopsSetOwner("def");
+      if(wasPlayer)hoopsFeedback("對手搶到籃板",
+        st.needClearDef?"他要先洗球・貼上去守":"換對手進攻",1.3);
+    }
+  }
+  hoopsSyncUI();
+}
 function hoopsUpdateBall(dt){
   var st=ensureHoopsState();
-  if(st.hasBall){
+  if(st.owner==="player"){
     st.ballPos.copy(hoopsHandBallPos());
     st.ball.rotation.x+=dt*(2+st.speed);
     st.ball.position.copy(st.ballPos);
     return;
   }
+  if(st.owner==="def"){
+    st.ballPos.copy(hoopsDefHandBallPos());
+    st.ball.rotation.x+=dt*(2+st.defSpeed);
+    st.ball.position.copy(st.ballPos);
+    return;
+  }
+  if(st.ballMode==="return"){
+    st.returnT+=dt/st.returnDur;
+    var rp=Math.min(1,st.returnT);
+    var f={x:Math.sin(st.angle),z:Math.cos(st.angle)};
+    var target=new THREE.Vector3(st.pos.x+f.x*0.4,1.28,st.pos.z+f.z*0.4);
+    var from=st.returnFrom||st.ballPos;
+    var dist=Math.hypot(target.x-from.x,target.z-from.z);
+    st.ballPos.lerpVectors(from,target,rp);
+    st.ballPos.y+=Math.sin(rp*Math.PI)*Math.min(1.7,0.5+dist*0.18);
+    st.ball.rotation.x-=dt*9;
+    st.ball.position.copy(st.ballPos);
+    if(rp>=1){
+      hoopsSetOwner("player");st.possession="player";st.needClear=false;
+      hoopsSound("catch");hoopsSyncUI();
+    }
+    return;
+  }
   var prevY=st.ballPos.y,prevZ=st.ballPos.z;
   st.ballVel.y-=9.8*dt;
   st.ballPos.addScaledVector(st.ballVel,dt);
-  /* 後旋 */
   st.ball.rotation.x-=dt*7;st.ball.rotation.z+=dt*1.2;
   var shot=st.shot;
   if(shot)shot.t+=dt;
-  /* 進球判定：由上往下穿過籃框平面 */
   if(shot&&!shot.scored&&prevY>HOOPS_RIM.y&&st.ballPos.y<=HOOPS_RIM.y
       &&st.ballVel.y<0){
     var hd=Math.hypot(st.ballPos.x-HOOPS_RIM.x,st.ballPos.z-HOOPS_RIM.z);
-    if(hd<0.16)hoopsScoreShot();
+    if(hd<0.17)hoopsScoreShot();
   }
   /* 球網拖曳：進球後球被網子包住減速、置中 */
-  if(shot&&shot.scored&&st.ballPos.y<HOOPS_RIM.y+0.05
-      &&st.ballPos.y>HOOPS_RIM.y-0.5){
+  if(st.ballPos.y<HOOPS_RIM.y+0.06&&st.ballPos.y>HOOPS_RIM.y-0.52){
     var nd=Math.hypot(st.ballPos.x-HOOPS_RIM.x,st.ballPos.z-HOOPS_RIM.z);
-    if(nd<0.3){
-      st.ballPos.x+=(HOOPS_RIM.x-st.ballPos.x)*Math.min(1,dt*16);
-      st.ballPos.z+=(HOOPS_RIM.z-st.ballPos.z)*Math.min(1,dt*16);
-      st.ballVel.x*=Math.pow(0.001,dt);st.ballVel.z*=Math.pow(0.001,dt);
-      if(st.ballVel.y<-2.1)st.ballVel.y=-2.1;
+    if(nd<0.34&&st.ballVel.y<0){
+      if(shot&&shot.scored){
+        st.ballPos.x+=(HOOPS_RIM.x-st.ballPos.x)*Math.min(1,dt*16);
+        st.ballPos.z+=(HOOPS_RIM.z-st.ballPos.z)*Math.min(1,dt*16);
+        st.ballVel.x*=Math.pow(0.001,dt);st.ballVel.z*=Math.pow(0.001,dt);
+        if(st.ballVel.y<-2.3)st.ballVel.y=-2.3;
+      }
+      if(st.netT<0.55)st.netT=Math.max(st.netT,0.55);
     }
   }
   /* 籃板碰撞 */
   var boardFront=-12.395;
-  if(prevZ-0.12>=boardFront&&st.ballPos.z-0.12<boardFront
+  if(prevZ-HOOPS_BALL_R>=boardFront&&st.ballPos.z-HOOPS_BALL_R<boardFront
       &&Math.abs(st.ballPos.x)<0.95&&st.ballPos.y>2.85&&st.ballPos.y<4.05){
-    st.ballPos.z=boardFront+0.12;
+    st.ballPos.z=boardFront+HOOPS_BALL_R;
     st.ballVel.z=Math.abs(st.ballVel.z)*0.55;
     st.ballVel.x*=0.85;
     if(shot&&!shot.boardHit){shot.boardHit=true;hoopsSound("board");}
@@ -4719,15 +5437,15 @@ function hoopsUpdateBall(dt){
   if(hd2>0.001){
     var ringX=HOOPS_RIM.x+dx/hd2*0.2286,ringZ=HOOPS_RIM.z+dz/hd2*0.2286;
     var nx=st.ballPos.x-ringX,ny=st.ballPos.y-HOOPS_RIM.y,nz=st.ballPos.z-ringZ;
-    var ndist=Math.hypot(nx,ny,nz),minDist=0.12+0.016;
+    var ndist=Math.hypot(nx,ny,nz),minDist=0.148; /* 球放大後框口判定略寬容，避免完美出手擦前框 */
     if(ndist<minDist&&ndist>0.0001){
       nx/=ndist;ny/=ndist;nz/=ndist;
       st.ballPos.set(ringX+nx*minDist,HOOPS_RIM.y+ny*minDist,ringZ+nz*minDist);
       var dot=st.ballVel.x*nx+st.ballVel.y*ny+st.ballVel.z*nz;
       if(dot<0){
-        st.ballVel.x-=(1.45)*dot*nx;
-        st.ballVel.y-=(1.45)*dot*ny;
-        st.ballVel.z-=(1.45)*dot*nz;
+        st.ballVel.x-=1.45*dot*nx;
+        st.ballVel.y-=1.45*dot*ny;
+        st.ballVel.z-=1.45*dot*nz;
         st.ballVel.multiplyScalar(0.82);
         if(shot&&!shot.scored&&!shot.rimHit){
           shot.rimHit=true;hoopsSound("rim");st.rimBendV+=0.9;
@@ -4735,9 +5453,8 @@ function hoopsUpdateBall(dt){
       }
     }
   }
-  /* 地板彈跳與滾動 */
-  if(st.ballPos.y<0.12){
-    st.ballPos.y=0.12;
+  if(st.ballPos.y<HOOPS_BALL_R){
+    st.ballPos.y=HOOPS_BALL_R;
     if(st.ballVel.y<-0.9)hoopsSound("bounce");
     st.ballVel.y=Math.abs(st.ballVel.y)*0.72;
     if(st.ballVel.y<0.55)st.ballVel.y=0;
@@ -4751,117 +5468,600 @@ function hoopsUpdateBall(dt){
     st.ball.rotation.x+=st.ballVel.z*dt*6;
     st.ball.rotation.z-=st.ballVel.x*dt*6;
   }
-  /* 場地邊界反彈，避免球滾出球場撿不到 */
   if(Math.abs(st.ballPos.x)>7.6){st.ballPos.x=Math.sign(st.ballPos.x)*7.6;
     st.ballVel.x*=-0.55;}
   if(st.ballPos.z<-13.6){st.ballPos.z=-13.6;st.ballVel.z=Math.abs(st.ballVel.z)*0.55;}
   if(st.ballPos.z>7.6){st.ballPos.z=7.6;st.ballVel.z=-Math.abs(st.ballVel.z)*0.55;}
   if(shot&&!shot.resolved&&shot.t>3.2)hoopsResolveMiss();
-  /* 撿球 */
-  var pd=Math.hypot(st.pos.x-st.ballPos.x,st.pos.z-st.ballPos.z);
-  if(pd<0.78&&st.ballPos.y<1.25&&!st.action){
-    if(shot&&!shot.resolved)hoopsResolveMiss();
-    st.hasBall=true;st.ballMode="held";st.shot=null;
-    st.ballVel.set(0,0,0);hoopsSound("catch");hoopsSyncUI();
+  /* 撿球／搶籃板：死球期間不算球權 */
+  if(st.deadT<=0&&!st.matchOver){
+    var pd=Math.hypot(st.pos.x-st.ballPos.x,st.pos.z-st.ballPos.z);
+    var justShot=shot&&!shot.resolved&&shot.t<0.45;
+    if(pd<0.82&&st.ballPos.y<1.32&&!st.action&&!justShot){
+      hoopsPickup("player");
+    }else if(hoopsDefenderActive()&&st.defPos&&!st.defAction){
+      var dd2=Math.hypot(st.defPos.x-st.ballPos.x,st.defPos.z-st.ballPos.z);
+      var defJustShot=shot&&shot.shooter==="def"&&!shot.resolved&&shot.t<0.5;
+      if(dd2<0.82&&st.ballPos.y<1.32&&!defJustShot
+          &&!(st.action&&st.action.type==="dunk")){
+        hoopsPickup("def");
+      }
+    }
   }
   st.ball.position.copy(st.ballPos);
 }
-function hoopsPosePlayer(dt){
-  var st=ensureHoopsState(),p=st.parts;
-  if(!p)return;
-  var act=st.action;
-  var speedF=Math.min(1,st.speed/5.2);
-  var swing=Math.sin(st.runPhase)*0.95*speedF;
-  var crouch=0,lean=speedF*0.16,armLX,armRX,armLZ=0.1,armRZ=-0.1;
-  var legLX=swing,legRX=-swing,headPitch=0;
-  var bounceY=Math.abs(Math.sin(st.runPhase))*0.07*speedF;
-  if(st.hasBall&&!act&&!st.charging){
-    /* 運球手壓球、另一手擺動 */
-    var press=-0.55-Math.sin(st.dribblePhase)*0.28;
-    if(st.hand>0){armRX=press;armLX=-swing*0.8;}
-    else{armLX=press;armRX=swing*0.8;}
-    if(st.crossT>0){armLX=-0.75;armRX=-0.75;lean+=0.1;
-      p.hips.rotation.z=st.crossDir*0.14;}
-    else p.hips.rotation.z=0;
-    if(st.speed<0.4){legLX=0.12;legRX=-0.12;crouch=0.05;}
-  }else{
-    armLX=-swing*0.85;armRX=swing*0.85;p.hips.rotation.z=0;
+/* ----- 防守員 AI：守人、搶籃板、單挑時自己進攻 ----- */
+function hoopsDefMoveToward(dt,tx,tz,maxSpeed,faceX,faceZ){
+  var st=ensureHoopsState();
+  var dx=tx-st.defPos.x,dz=tz-st.defPos.z;
+  var d=Math.hypot(dx,dz);
+  var vx=d>0.05?dx/d*Math.min(maxSpeed,d*4.5):0;
+  var vz=d>0.05?dz/d*Math.min(maxSpeed,d*4.5):0;
+  var blend=Math.min(1,dt*6.5);
+  st.defVel.x+=(vx-st.defVel.x)*blend;
+  st.defVel.z+=(vz-st.defVel.z)*blend;
+  st.defPos.x+=st.defVel.x*dt;st.defPos.z+=st.defVel.z*dt;
+  hoopsClampCourt(st.defPos);
+  st.defSpeed=Math.hypot(st.defVel.x,st.defVel.z);
+  st.defRunPhase+=dt*(2.2+st.defSpeed*1.85);
+  if(faceX!=null){
+    st.defAngle=hoopsLerpAngle(st.defAngle,
+      Math.atan2(faceX-st.defPos.x,faceZ-st.defPos.z),dt*10);
+  }else if(st.defSpeed>0.45){
+    st.defAngle=hoopsLerpAngle(st.defAngle,
+      Math.atan2(st.defVel.x,st.defVel.z),dt*10);
   }
-  if(st.charging){
-    var raise=Math.min(1,st.charge/0.72);
-    crouch=0.16*(1-raise)+0.03;
-    armLX=armRX=-0.5-raise*2.05;
-    armLZ=0.28;armRZ=-0.28;legLX=0.34;legRX=-0.2;lean=0.1;
-    headPitch=-0.22*raise;
-  }else if(act&&act.type==="shot"){
-    var sp=Math.min(1,act.t/act.dur);
-    armRX=-2.95;armLX=-1.5;armRZ=-0.06;armLZ=0.42;
-    legLX=0.5;legRX=-0.28;lean=-0.04;headPitch=-0.3;
-    if(sp>0.75){armRX=-2.5;armLX=-0.7;}
-  }else if(act&&act.type==="dunk"){
-    var dp=Math.min(1,act.t/0.62);
-    if(!act.slammed){
-      if(act.style==="two"){armLX=armRX=-3.0;armLZ=0.3;armRZ=-0.3;}
-      else if(act.style==="windmill"){
-        armRX=-1.6-Math.sin(dp*Math.PI*2)*1.5;
-        armRZ=-Math.cos(dp*Math.PI*2)*0.9;armLX=0.7;}
-      else{armRX=-3.05;armLX=0.85;armLZ=0.55;}
-      legLX=0.85;legRX=-0.65;lean=0.12;headPitch=-0.35;
-    }else if(act.t<0.86){
-      armRX=armLX=-3.0;armLZ=0.24;armRZ=-0.24;
-      legLX=0.45+Math.sin(st.time*9)*0.14;legRX=-0.35;crouch=0.04;
+}
+function hoopsUpdateDefender(dt){
+  var st=ensureHoopsState();
+  if(!st.defPos)return;
+  hoopsSyncDefenderVisible();
+  if(!hoopsDefenderActive())return;
+  /* 封阻起跳曲線 */
+  if(st.defContestT>0){
+    var cp=1-st.defContestT/0.55;
+    st.defJumpY=Math.sin(Math.min(1,cp)*Math.PI)*0.6;
+  }else if(!st.defAction){
+    st.defJumpY=Math.max(0,st.defJumpY-dt*3);
+  }
+  if(st.deadT>0||st.matchOver){
+    st.defVel.x*=Math.pow(0.01,dt);st.defVel.z*=Math.pow(0.01,dt);
+    st.defSpeed=Math.hypot(st.defVel.x,st.defVel.z);
+    return;
+  }
+  if(st.defAction){hoopsUpdateDefAction(dt);return;}
+  var ballLoose=st.owner==="none"&&st.ballMode!=="return";
+  if(st.possession==="player"){
+    if(ballLoose&&st.shot&&st.shot.shooter==="player"){
+      /* 搶防守籃板：預判球的落點 */
+      hoopsDefMoveToward(dt,
+        st.ballPos.x+st.ballVel.x*0.28,st.ballPos.z+st.ballVel.z*0.28,
+        4.35,st.ballPos.x,st.ballPos.z);
+    }else if(ballLoose&&!st.shot){
+      hoopsDefMoveToward(dt,st.ballPos.x,st.ballPos.z,4.2,
+        st.ballPos.x,st.ballPos.z);
     }else{
-      armLX=armRX=-0.5;legLX=0.4;legRX=-0.3;
+      /* 守人：站在進攻者與籃框之間，貼身但留一步防切入 */
+      var f=hoopsForwardVec(),right=hoopsRightVec();
+      var pDist=hoopsDistToRim();
+      var gap=pDist>6.5?1.4:1.04;
+      if(st.charging||(st.action&&(st.action.type==="layup"
+          ||st.action.type==="dunk")))gap=0.8;
+      var shade=st.hand*0.34;
+      var tx=st.pos.x+f.x*gap+right.x*shade;
+      var tz=st.pos.z+f.z*gap+right.z*shade;
+      var beaten=pDist<Math.hypot(st.defPos.x-HOOPS_RIM.x,
+        st.defPos.z-HOOPS_RIM.z)-0.4;
+      hoopsDefMoveToward(dt,tx,tz,beaten?5.25:4.7,st.pos.x,st.pos.z);
     }
-  }else if(act&&act.type==="layup"){
-    armRX=-2.85;armLX=0.6;legLX=0.95;legRX=-0.55;lean=0.14;headPitch=-0.3;
-  }else if(st.celebrateT>0&&!st.hasBall){
-    armLX=armRX=-2.7+Math.sin(st.time*14)*0.18;armLZ=0.5;armRZ=-0.5;
-    bounceY+=Math.abs(Math.sin(st.time*10))*0.05;
+    return;
   }
-  if(st.landT>0&&!act){crouch=Math.max(crouch,0.14*(st.landT/0.26));
-    legLX=0.42;legRX=-0.3;armLX=armRX=-0.45;}
-  var k=Math.min(1,dt*16);
-  function lerpRot(obj,axis,target){
+  /* 對手進攻 */
+  if(ballLoose){
+    var chaseSpeed=st.shot&&st.shot.shooter==="def"?3.35:4.25;
+    hoopsDefMoveToward(dt,
+      st.ballPos.x+st.ballVel.x*0.25,st.ballPos.z+st.ballVel.z*0.25,
+      chaseSpeed,st.ballPos.x,st.ballPos.z);
+    return;
+  }
+  if(st.owner!=="def")return;
+  var dRim=Math.hypot(st.defPos.x-HOOPS_RIM.x,st.defPos.z-HOOPS_RIM.z);
+  if(st.needClearDef&&dRim>=6.7){
+    st.needClearDef=false;hoopsSyncUI();
+  }
+  st.defThinkT-=dt;
+  var playerDist=Math.hypot(st.pos.x-st.defPos.x,st.pos.z-st.defPos.z);
+  if(!st.defPlan||st.defThinkT<=0){
+    st.defPlan=hoopsChooseDefPlan(dRim,playerDist);
+    st.defThinkT=st.defPlan.dur;
+  }
+  var plan=st.defPlan;
+  plan.t+=dt;
+  var df=hoopsDefForwardVec();
+  var dright={x:-df.z,z:df.x};
+  if(plan.type==="clear"){
+    hoopsDefMoveToward(dt,plan.side*2.3,-4.65,4.3,st.pos.x,st.pos.z);
+  }else if(plan.type==="drive"||plan.type==="cross"){
+    if(plan.type==="cross"&&!plan.crossed&&plan.t>0.32){
+      plan.crossed=true;st.defCrossT=0.34;st.defHand=-st.defHand;
+      plan.side=-plan.side;hoopsSound("squeak");
+    }
+    var laneX=HOOPS_RIM.x+plan.side*0.75,laneZ=HOOPS_RIM.z+0.9;
+    /* 玩家擋在前面就往側邊切 */
+    if(playerDist<1.05){
+      laneX+=dright.x*plan.side*1.5;laneZ+=dright.z*plan.side*1.5;
+    }
+    hoopsDefMoveToward(dt,laneX,laneZ,4.45,null,null);
+    if(dRim<3.35)plan.t=plan.dur;
+  }else if(plan.type==="stepback"){
+    hoopsDefMoveToward(dt,
+      st.defPos.x-df.x*2.6+dright.x*plan.side*1.4,
+      st.defPos.z-df.z*2.6+dright.z*plan.side*1.4,
+      3.6,HOOPS_RIM.x,HOOPS_RIM.z);
+  }else{ /* gather：收球準備出手 */
+    hoopsDefMoveToward(dt,st.defPos.x+df.x*0.4,st.defPos.z+df.z*0.4,
+      1.1,HOOPS_RIM.x,HOOPS_RIM.z);
+  }
+  if(plan.t>=plan.dur){
+    st.defPlan=null;
+    if(plan.type==="clear"){st.defThinkT=0.2;return;}
+    hoopsStartDefShot(plan,dRim,playerDist);
+  }
+}
+function hoopsChooseDefPlan(dRim,playerDist){
+  var st=ensureHoopsState();
+  var side=st.defPos.x<0?1:-1;
+  if(st.needClearDef&&dRim<6.7)
+    return{type:"clear",t:0,dur:2.2,side:side};
+  if(dRim<3.3)return{type:"drive",t:0,dur:1.1,side:side};
+  if(playerDist>1.75)
+    return{type:"gather",t:0,dur:0.55,side:side};
+  var r=Math.random();
+  if(r<0.42)return{type:"drive",t:0,dur:1.7,side:side};
+  if(r<0.68)return{type:"cross",t:0,dur:1.8,side:side,crossed:false};
+  if(r<0.86)return{type:"stepback",t:0,dur:0.52,side:side};
+  return{type:"gather",t:0,dur:0.6,side:side};
+}
+function hoopsStartDefShot(plan,dRim,playerDist){
+  var st=ensureHoopsState();
+  var kind,label;
+  if((plan.type==="drive"||plan.type==="cross")&&dRim<3.4){
+    if(dRim<2.65&&playerDist>1.15&&Math.random()<0.45){
+      kind="dunk";label="灌籃";
+    }else{kind="layup";label=Math.random()<0.3?"歐洲步上籃":"上籃";}
+  }else if(plan.type==="stepback"){
+    kind="fade";label="後仰跳投";
+  }else if(dRim>=3.4&&dRim<5.1&&Math.random()<0.55){
+    kind="floater";label="拋投";
+  }else{
+    kind="shot";label=dRim>=6.6?"三分跳投":"跳投";
+  }
+  st.defAction={type:kind,t:0,dur:kind==="dunk"?1.05:0.85,
+    released:false,label:label,
+    fromX:st.defPos.x,fromZ:st.defPos.z,side:st.defPos.x<0?-1:1};
+  st.defThinkT=0.8;
+}
+function hoopsUpdateDefAction(dt){
+  var st=ensureHoopsState(),act=st.defAction;
+  act.t+=dt;
+  var df=hoopsDefForwardVec();
+  var dRim=Math.hypot(st.defPos.x-HOOPS_RIM.x,st.defPos.z-HOOPS_RIM.z);
+  if(act.type==="layup"||act.type==="dunk"){
+    var targetX=HOOPS_RIM.x+act.side*(act.type==="dunk"?0.1:0.55);
+    var targetZ=HOOPS_RIM.z+(act.type==="dunk"?0.45:0.72);
+    var p=Math.min(1,act.t/0.6),ease=1-Math.pow(1-p,2);
+    st.defPos.x=act.fromX+(targetX-act.fromX)*ease;
+    st.defPos.z=act.fromZ+(targetZ-act.fromZ)*ease;
+    st.defJumpY=Math.sin(Math.min(1,p*1.05)*Math.PI*0.62)
+      *(act.type==="dunk"?1.14:0.8);
+    st.defAngle=hoopsLerpAngle(st.defAngle,Math.atan2(df.x,df.z),dt*12);
+    st.defRunPhase+=dt*12;
+    st.defSpeed=3.5;
+    if(!act.released&&act.t>=0.58){
+      act.released=true;
+      hoopsReleaseDefShot(act,dRim);
+    }
+  }else{
+    var jp=Math.min(1,act.t/0.42);
+    st.defJumpY=Math.sin(jp*Math.PI*0.6)*(act.type==="floater"?0.38:0.55);
+    if(act.type==="fade"){
+      st.defPos.x-=df.x*dt*1.5;st.defPos.z-=df.z*dt*1.5;
+      hoopsClampCourt(st.defPos);
+    }
+    st.defAngle=hoopsLerpAngle(st.defAngle,Math.atan2(df.x,df.z),dt*12);
+    st.defSpeed=0.6;
+    if(!act.released&&act.t>=0.4){
+      act.released=true;
+      hoopsReleaseDefShot(act,dRim);
+    }
+  }
+  if(act.t>=act.dur){
+    st.defAction=null;st.defJumpY=0;st.defLandT=0.26;
+    st.defVel.set(0,0,0);st.defPlan=null;st.defThinkT=0.7;
+  }
+}
+function hoopsReleaseDefShot(act,dRim){
+  var st=ensureHoopsState();
+  var contest=hoopsPlayerContest();
+  var playerDist=Math.hypot(st.pos.x-st.defPos.x,st.pos.z-st.defPos.z);
+  var three=dRim>=6.6&&act.type!=="layup"&&act.type!=="dunk";
+  var shot={kind:act.type,style:"",shooter:"def",points:three?3:2,
+    quality:"",label:act.label,scored:false,resolved:false,
+    rimHit:false,boardHit:false,t:0,dist:dRim,contest:contest};
+  /* 玩家封阻：跳起來貼身蓋掉 */
+  if(st.blockT>0&&playerDist<1.2&&Math.random()<0.68){
+    hoopsSound("block");
+    var start0=hoopsDefHandBallPos();
+    st.ballPos.copy(start0);
+    var awayX=st.pos.x-st.defPos.x,awayZ=st.pos.z-st.defPos.z;
+    var al=Math.hypot(awayX,awayZ)||1;
+    st.ballVel.set(awayX/al*2.6,1.5,awayZ/al*2.6+0.8);
+    st.owner="none";st.ballMode="loose";shot.resolved=true;st.shot=shot;
+    hoopsFeedback("你蓋火鍋了！","快搶球反攻");
+    hoopsSyncUI();return;
+  }
+  var makeProb=act.type==="dunk"?0.94:act.type==="layup"?0.8
+    :act.type==="floater"?0.58:act.type==="fade"?0.5
+    :dRim>7?0.42:0.55;
+  makeProb*=1-contest*0.5;
+  var willMake=Math.random()<makeProb;
+  if(act.type==="dunk"&&willMake){
+    st.ballPos.set(HOOPS_RIM.x,HOOPS_RIM.y+0.12,HOOPS_RIM.z);
+    st.ballVel.set(0,-3.6,0);
+    st.owner="none";st.ballMode="fly";st.shot=shot;
+    st.rimBendV+=3.4;st.shake=0.5;
+    hoopsSound("dunk");
+    hoopsScoreShot();
+    return;
+  }
+  var target={x:HOOPS_RIM.x,y:HOOPS_RIM.y+0.1,z:HOOPS_RIM.z};
+  if(!willMake){
+    target.x+=(Math.random()-0.5)*0.55;
+    target.z+=(Math.random()-0.5)*0.4+0.08;
+  }
+  var start=hoopsDefHandBallPos();
+  var T=act.type==="layup"?0.62:act.type==="floater"?1.12
+    :Math.max(0.94,Math.min(1.62,0.84+dRim*0.095));
+  hoopsLaunchBall(start,target,T,shot);
+  st.hasBall=false;
+}
+/* ----- 姿勢：手肘／膝蓋都會彎的方塊人 -----
+   角度約定：手臂 rotation.x 負值往前舉起，手肘負值往前彎；
+   腿 rotation.x 正值往後蹬，膝蓋正值往後彎（小腿後勾）。 */
+function hoopsPoseFigure(parts,root,pos,angle,jumpY,pose,dt){
+  if(!parts||!root||!pos)return;
+  var k=Math.min(1,dt*15);
+  function lr(obj,axis,target){
     obj.rotation[axis]+=(target-obj.rotation[axis])*k;
   }
-  lerpRot(p.armL,"x",armLX);lerpRot(p.armR,"x",armRX);
-  lerpRot(p.armL,"z",armLZ);lerpRot(p.armR,"z",armRZ);
-  lerpRot(p.legL,"x",legLX);lerpRot(p.legR,"x",legRX);
-  lerpRot(p.head,"x",headPitch);
-  st.player.position.set(st.pos.x,st.jumpY+bounceY-crouch,st.pos.z);
-  st.player.rotation.y=st.angle;
-  p.hips.rotation.x=lean;
-  p.hips.position.y=0.94-crouch*0.55+Math.sin(st.time*2.1)*0.008;
+  lr(parts.armL,"x",pose.armLX);lr(parts.armR,"x",pose.armRX);
+  lr(parts.armL,"z",pose.armLZ||0.1);lr(parts.armR,"z",pose.armRZ||-0.1);
+  lr(parts.elbowL,"x",pose.elbowLX||-0.25);
+  lr(parts.elbowR,"x",pose.elbowRX||-0.25);
+  lr(parts.legL,"x",pose.legLX);lr(parts.legR,"x",pose.legRX);
+  lr(parts.legL,"z",pose.legLZ||0.06);lr(parts.legR,"z",pose.legRZ||-0.06);
+  lr(parts.kneeL,"x",pose.kneeLX||0.15);
+  lr(parts.kneeR,"x",pose.kneeRX||0.15);
+  lr(parts.head,"x",pose.headPitch||0);
+  lr(parts.head,"y",pose.headYaw||0);
+  lr(parts.hips,"x",pose.lean||0);
+  lr(parts.hips,"z",pose.roll||0);
+  lr(parts.hips,"y",pose.yaw||0);
+  root.position.set(pos.x,jumpY+(pose.bounceY||0)-(pose.crouch||0),pos.z);
+  root.rotation.y=angle;
+  parts.hips.position.y=0.94-(pose.crouch||0)*0.55;
+}
+function hoopsRunPose(speed,runPhase){
+  var speedF=Math.min(1,speed/5.2);
+  var swing=Math.sin(runPhase)*0.95*speedF;
+  return{speedF:speedF,swing:swing,
+    legLX:swing,legRX:-swing,
+    kneeLX:0.25+Math.max(0,Math.sin(runPhase-0.7))*1.15*speedF,
+    kneeRX:0.25+Math.max(0,Math.sin(runPhase+Math.PI-0.7))*1.15*speedF,
+    bounceY:Math.abs(Math.sin(runPhase))*0.07*speedF,
+    lean:speedF*0.17};
+}
+function hoopsPosePlayer(dt){
+  var st=ensureHoopsState();
+  if(!st.parts)return;
+  var act=st.action;
+  var run=hoopsRunPose(st.speed,st.runPhase);
+  var pose={armLX:-run.swing*0.85,armRX:run.swing*0.85,
+    elbowLX:-0.85,elbowRX:-0.85,armLZ:0.12,armRZ:-0.12,
+    legLX:run.legLX,legRX:run.legRX,kneeLX:run.kneeLX,kneeRX:run.kneeRX,
+    crouch:0,lean:run.lean,roll:0,yaw:0,headPitch:0,bounceY:run.bounceY};
+  if(st.hasBall&&!act&&!st.charging){
+    var press=-0.62-Math.sin(st.dribblePhase)*0.3;
+    var pressElbow=-0.35-Math.max(0,Math.sin(st.dribblePhase))*0.55;
+    if(st.hand>0){pose.armRX=press;pose.elbowRX=pressElbow;
+      pose.armLX=-run.swing*0.8;pose.elbowLX=-1.05;pose.armLZ=0.42;}
+    else{pose.armLX=press;pose.elbowLX=pressElbow;
+      pose.armRX=run.swing*0.8;pose.elbowRX=-1.05;pose.armRZ=-0.42;}
+    pose.crouch=0.06+run.speedF*0.05;
+    if(st.crossT>0){
+      pose.armLX=pose.armRX=-0.8;pose.elbowLX=pose.elbowRX=-0.5;
+      pose.lean+=0.12;pose.roll=st.crossDir*0.16;pose.crouch=0.14;
+      pose.legLX=0.55;pose.legRX=-0.45;pose.kneeLX=0.7;pose.kneeRX=0.5;
+    }else if(st.speed<0.4){
+      pose.legLX=0.14;pose.legRX=-0.14;
+      pose.legLZ=0.13;pose.legRZ=-0.13;
+      pose.kneeLX=0.32;pose.kneeRX=0.32;pose.crouch=0.07;
+    }
+  }
+  if(st.stealT>0){
+    pose.armRX=-1.35;pose.elbowRX=-0.12;pose.armLX=0.55;
+    pose.lean=0.42;pose.crouch=0.16;
+    pose.legLX=-0.75;pose.kneeLX=0.35;pose.legRX=0.65;pose.kneeRX=0.8;
+  }
+  if(st.charging&&!act){
+    var raise=Math.min(1,st.charge/st.ideal);
+    var kind=st.moveKind;
+    if(kind==="fade"){
+      pose.lean=-0.3*raise;pose.crouch=0.05;
+      pose.armRX=-2.55-raise*0.45;pose.elbowRX=-0.55+raise*0.4;
+      pose.armLX=-1.7;pose.elbowLX=-0.8;pose.armLZ=0.4;
+      pose.legLX=-0.62;pose.legRX=-0.3;
+      pose.kneeLX=0.28;pose.kneeRX=0.55;pose.headPitch=-0.28;
+    }else if(kind==="sidestep"){
+      pose.roll=(st.chargeDir.x<0?1:-1)*0.18;pose.yaw=st.chargeDir.x*0.3;
+      pose.armLX=pose.armRX=-0.6-raise*2.1;
+      pose.elbowLX=pose.elbowRX=-0.9+raise*0.65;
+      pose.legLX=0.72;pose.legRX=-0.72;
+      pose.kneeLX=0.55;pose.kneeRX=0.9;pose.crouch=0.08;
+      pose.headPitch=-0.24*raise;
+    }else if(kind==="floater"){
+      pose.armRX=-1.5-raise*1.35;pose.elbowRX=-0.7+raise*0.55;
+      pose.armLX=0.45;pose.elbowLX=-0.4;pose.armLZ=0.35;
+      pose.legLX=-0.85;pose.kneeLX=1.05;
+      pose.legRX=0.55;pose.kneeRX=0.4;
+      pose.lean=0.14;pose.headPitch=-0.3;
+    }else{
+      pose.crouch=0.17*(1-raise)+0.03;
+      pose.armLX=pose.armRX=-0.5-raise*2.05;
+      pose.elbowLX=pose.elbowRX=-1.05+raise*0.8;
+      pose.armLZ=0.28;pose.armRZ=-0.28;
+      pose.legLX=0.34;pose.legRX=-0.2;
+      pose.kneeLX=0.55*(1-raise)+0.18;pose.kneeRX=0.45*(1-raise)+0.15;
+      pose.lean=0.1;pose.headPitch=-0.22*raise;
+    }
+  }else if(act&&act.type==="shot"){
+    var sp=Math.min(1,act.t/act.dur);
+    var follow=sp>0.72?0.45:0;
+    if(act.style==="fade"){
+      pose.lean=-0.34;pose.armRX=-3.0+follow;pose.elbowRX=-0.12;
+      pose.armLX=-1.4;pose.elbowLX=-0.7;
+      pose.legLX=-0.7;pose.legRX=-0.35;pose.kneeLX=0.3;pose.kneeRX=0.6;
+    }else if(act.style==="floater"){
+      pose.armRX=-2.95+follow*0.5;pose.elbowRX=-0.08;
+      pose.armLX=0.5;pose.legLX=-0.9;pose.kneeLX=1.1;
+      pose.legRX=0.6;pose.kneeRX=0.45;pose.lean=0.12;
+    }else if(act.style==="sidestep"){
+      pose.roll=0.16;pose.armRX=-2.95+follow;pose.elbowRX=-0.12;
+      pose.armLX=-1.5;pose.elbowLX=-0.8;
+      pose.legLX=0.75;pose.legRX=-0.7;pose.kneeLX=0.6;pose.kneeRX=0.95;
+    }else{
+      pose.armRX=-2.95+follow;pose.elbowRX=-0.1;
+      pose.armLX=-1.5;pose.elbowLX=-0.85;pose.armLZ=0.42;
+      pose.legLX=0.5;pose.legRX=-0.3;pose.kneeLX=0.35;pose.kneeRX=0.55;
+      pose.lean=-0.04;
+    }
+    pose.headPitch=-0.3;pose.crouch=0;
+  }else if(act&&act.type==="block"){
+    pose.armRX=-3.05;pose.elbowRX=-0.05;
+    pose.armLX=-2.6;pose.elbowLX=-0.3;pose.armLZ=0.3;pose.armRZ=-0.2;
+    pose.legLX=-0.55;pose.kneeLX=0.95;
+    pose.legRX=0.45;pose.kneeRX=0.7;
+    pose.lean=-0.06;pose.headPitch=-0.32;
+  }else if(act&&act.type==="dunk"){
+    var dp=Math.min(1,act.t/0.62);
+    if(!act.released){
+      if(act.style==="two"){
+        pose.armLX=pose.armRX=-3.0;pose.elbowLX=pose.elbowRX=-0.25;
+        pose.armLZ=0.3;pose.armRZ=-0.3;
+      }else if(act.style==="windmill"){
+        pose.armRX=-1.6-Math.sin(dp*Math.PI*2)*1.55;
+        pose.armRZ=-Math.cos(dp*Math.PI*2)*0.95;
+        pose.elbowRX=-0.15;pose.armLX=0.75;pose.elbowLX=-0.5;
+      }else if(act.style==="tomahawk"){
+        pose.armRX=-2.2-Math.sin(dp*Math.PI)*1.0;pose.elbowRX=-0.75;
+        pose.armLX=0.85;pose.armLZ=0.55;pose.lean=0.2;
+      }else if(act.style==="spin"){
+        pose.armRX=-2.9;pose.elbowRX=-0.3;
+        pose.armLX=-0.9;pose.armLZ=0.7;pose.roll=0.14;
+      }else{
+        pose.armRX=-3.05;pose.elbowRX=-0.18;
+        pose.armLX=0.85;pose.elbowLX=-0.45;pose.armLZ=0.55;
+      }
+      pose.legLX=-0.8;pose.kneeLX=1.15;
+      pose.legRX=0.65;pose.kneeRX=0.55;
+      if(!pose.lean)pose.lean=0.12;
+      pose.headPitch=-0.36;
+    }else if(act.slammed&&act.t<(act.slamT||0.62)+0.3){
+      pose.armRX=pose.armLX=-3.0;pose.elbowRX=pose.elbowLX=-0.15;
+      pose.armLZ=0.24;pose.armRZ=-0.24;
+      pose.legLX=-0.5+Math.sin(st.time*9)*0.22;pose.kneeLX=0.85;
+      pose.legRX=0.4;pose.kneeRX=0.65;pose.crouch=0.04;
+    }else{
+      pose.armLX=pose.armRX=-0.55;pose.elbowLX=pose.elbowRX=-0.5;
+      pose.legLX=0.42;pose.legRX=-0.32;
+      pose.kneeLX=0.6;pose.kneeRX=0.5;
+    }
+  }else if(act&&act.type==="layup"){
+    if(act.style==="euro"){
+      pose.yaw=Math.sin(Math.min(1,act.t/act.dur)*Math.PI)*0.55
+        *(act.dirX<0?-1:1);
+      pose.roll=0.16;pose.armRX=-2.7;pose.elbowRX=-0.35;
+      pose.armLX=0.65;pose.legLX=-0.95;pose.kneeLX=1.2;
+      pose.legRX=0.7;pose.kneeRX=0.5;
+    }else if(act.style==="reverse"){
+      pose.lean=-0.18;pose.armRX=-2.85;pose.elbowRX=-0.2;
+      pose.armLX=0.8;pose.armLZ=0.6;
+      pose.legLX=-0.7;pose.kneeLX=1.0;pose.legRX=0.55;pose.kneeRX=0.6;
+    }else if(act.style==="power"){
+      pose.armRX=-2.9;pose.elbowRX=-0.3;
+      pose.armLX=-2.2;pose.elbowLX=-0.7;
+      pose.legLX=-0.85;pose.kneeLX=1.1;pose.legRX=0.6;pose.kneeRX=0.5;
+      pose.lean=0.18;
+    }else{
+      pose.armRX=-2.95;pose.elbowRX=-0.06;
+      pose.armLX=0.6;pose.elbowLX=-0.4;
+      pose.legLX=-0.95;pose.kneeLX=1.25;pose.legRX=0.55;pose.kneeRX=0.45;
+      pose.lean=0.1;
+    }
+    pose.headPitch=-0.32;
+  }else if(st.celebrateT>0&&!st.hasBall){
+    pose.armLX=pose.armRX=-2.75+Math.sin(st.time*14)*0.18;
+    pose.elbowLX=pose.elbowRX=-0.3;
+    pose.armLZ=0.5;pose.armRZ=-0.5;
+    pose.bounceY+=Math.abs(Math.sin(st.time*10))*0.05;
+    pose.kneeLX=pose.kneeRX=0.35;
+  }
+  if(st.landT>0&&!act){
+    pose.crouch=Math.max(pose.crouch,0.15*(st.landT/0.26));
+    pose.legLX=0.45;pose.legRX=-0.32;
+    pose.kneeLX=0.95;pose.kneeRX=0.8;
+    pose.armLX=pose.armRX=-0.5;pose.elbowLX=pose.elbowRX=-0.6;
+    pose.lean=0.22;
+  }
+  hoopsPoseFigure(st.parts,st.player,st.pos,st.angle,st.jumpY,pose,dt);
+}
+function hoopsPoseDefender(dt){
+  var st=ensureHoopsState();
+  if(!st.defParts||!hoopsDefenderActive())return;
+  var act=st.defAction;
+  var run=hoopsRunPose(st.defSpeed,st.defRunPhase);
+  var pose={armLX:-run.swing*0.85,armRX:run.swing*0.85,
+    elbowLX:-0.85,elbowRX:-0.85,armLZ:0.12,armRZ:-0.12,
+    legLX:run.legLX,legRX:run.legRX,kneeLX:run.kneeLX,kneeRX:run.kneeRX,
+    crouch:0,lean:run.lean,roll:0,yaw:0,headPitch:0,bounceY:run.bounceY};
+  if(st.possession==="player"&&!act){
+    /* 防守姿勢：壓低重心、雙手張開、橫移滑步 */
+    pose.crouch=0.17;pose.lean=0.3;
+    pose.armLX=-0.85;pose.armRX=-0.85;
+    pose.armLZ=0.95;pose.armRZ=-0.95;
+    pose.elbowLX=pose.elbowRX=-0.45;
+    var shuffle=Math.sin(st.time*7)*0.22*Math.min(1,st.defSpeed/3+0.25);
+    pose.legLX=0.42+shuffle;pose.legRX=-0.42-shuffle;
+    pose.legLZ=0.24;pose.legRZ=-0.24;
+    pose.kneeLX=0.85;pose.kneeRX=0.85;
+    if(st.charging||st.action){
+      pose.armRX=-2.5;pose.elbowRX=-0.25;pose.armRZ=-0.25;
+      pose.crouch=0.1;pose.headPitch=-0.25;
+    }
+    if(st.defContestT>0){
+      pose.armRX=-3.05;pose.elbowRX=-0.05;pose.armRZ=-0.12;
+      pose.armLX=-1.9;pose.elbowLX=-0.4;
+      pose.legLX=-0.55;pose.kneeLX=0.95;
+      pose.legRX=0.45;pose.kneeRX=0.7;
+      pose.crouch=0;pose.lean=-0.05;pose.headPitch=-0.34;
+    }
+  }else if(st.owner==="def"&&!act){
+    var press=-0.62-Math.sin(st.defDribblePhase)*0.3;
+    var pressElbow=-0.35-Math.max(0,Math.sin(st.defDribblePhase))*0.55;
+    if(st.defHand>0){pose.armRX=press;pose.elbowRX=pressElbow;
+      pose.armLX=-run.swing*0.8;pose.elbowLX=-1.05;pose.armLZ=0.42;}
+    else{pose.armLX=press;pose.elbowLX=pressElbow;
+      pose.armRX=run.swing*0.8;pose.elbowRX=-1.05;pose.armRZ=-0.42;}
+    pose.crouch=0.07+run.speedF*0.05;
+    if(st.defCrossT>0){
+      pose.armLX=pose.armRX=-0.8;pose.elbowLX=pose.elbowRX=-0.5;
+      pose.roll=-st.defHand*0.16;pose.crouch=0.14;
+    }
+  }
+  if(act){
+    if(act.type==="dunk"){
+      pose.armRX=-3.05;pose.elbowRX=-0.18;
+      pose.armLX=0.85;pose.armLZ=0.55;
+      pose.legLX=-0.8;pose.kneeLX=1.15;pose.legRX=0.65;pose.kneeRX=0.55;
+      pose.lean=0.14;
+    }else if(act.type==="layup"){
+      pose.armRX=-2.9;pose.elbowRX=-0.15;
+      pose.armLX=0.6;pose.legLX=-0.95;pose.kneeLX=1.2;
+      pose.legRX=0.55;pose.kneeRX=0.45;pose.lean=0.12;
+    }else if(act.type==="fade"){
+      pose.lean=-0.3;pose.armRX=-2.95;pose.elbowRX=-0.15;
+      pose.armLX=-1.5;pose.legLX=-0.65;pose.kneeLX=0.3;
+      pose.legRX=-0.3;pose.kneeRX=0.55;
+    }else if(act.type==="floater"){
+      pose.armRX=-2.9;pose.elbowRX=-0.08;pose.armLX=0.5;
+      pose.legLX=-0.9;pose.kneeLX=1.1;pose.legRX=0.55;pose.kneeRX=0.45;
+    }else{
+      pose.armRX=-2.95;pose.elbowRX=-0.1;
+      pose.armLX=-1.5;pose.elbowLX=-0.85;
+      pose.legLX=0.5;pose.legRX=-0.3;pose.kneeLX=0.35;pose.kneeRX=0.55;
+    }
+    pose.headPitch=-0.32;pose.crouch=0;
+  }else if(st.defCelebrateT>0){
+    pose.armLX=pose.armRX=-2.75+Math.sin(st.time*14)*0.18;
+    pose.armLZ=0.5;pose.armRZ=-0.5;
+    pose.bounceY+=Math.abs(Math.sin(st.time*10))*0.05;
+  }
+  if(st.defLandT>0&&!act){
+    pose.crouch=Math.max(pose.crouch,0.15*(st.defLandT/0.26));
+    pose.kneeLX=0.95;pose.kneeRX=0.8;pose.lean=0.22;
+  }
+  hoopsPoseFigure(st.defParts,st.defPlayer,st.defPos,st.defAngle,
+    st.defJumpY,pose,dt);
 }
 function hoopsUpdateNet(dt){
   var st=ensureHoopsState();
-  if(st.netT>0)st.netT=Math.max(0,st.netT-dt*1.7);
+  if(st.netT>0)st.netT=Math.max(0,st.netT-dt*1.55);
+  st.netSwayX*=Math.pow(0.04,dt);st.netSwayZ*=Math.pow(0.04,dt);
   var bulge=Math.sin(Math.min(1,st.netT)*Math.PI);
-  var sway=Math.sin(st.time*11)*0.05*st.netT;
-  if(st.net){
-    var attr=st.net.geometry.getAttribute("position");
-    for(var i=0;i<attr.count;i++){
-      var bx=st.netBase[i*3],by=st.netBase[i*3+1],bz=st.netBase[i*3+2];
-      var level=st.netRingIdx[i],depth=level/(st.netLevels.length-1);
-      var scale=1+bulge*0.55*Math.sin(depth*Math.PI);
-      attr.setXYZ(i,
-        HOOPS_RIM.x+(bx-HOOPS_RIM.x)*scale+(st.netSwayX+sway)*depth,
-        by-bulge*0.1*Math.sin(depth*Math.PI),
-        HOOPS_RIM.z+(bz-HOOPS_RIM.z)*scale+st.netSwayZ*depth);
+  var sway=Math.sin(st.time*11)*0.045*st.netT;
+  var levels=st.netLevels,seg=st.netSeg;
+  if(st.net&&levels){
+    /* 先算每一層每個節點的位置，編織管線與細環共用同一組點，
+       網口跟著籃框彎折、球穿過時把網線往外撐，不會破圖或脫節 */
+    var points=[];
+    for(var lv=0;lv<levels.length;lv++){
+      var depth=lv/(levels.length-1);
+      var row=[];
+      for(var i=0;i<seg;i++){
+        var a=i/seg*Math.PI*2+(lv%2)*Math.PI/seg;
+        var r=levels[lv].r*(1+bulge*0.42*Math.sin(depth*Math.PI));
+        var x=HOOPS_RIM.x+Math.cos(a)*r+(st.netSwayX+sway)*depth;
+        var z=HOOPS_RIM.z+Math.sin(a)*r+st.netSwayZ*depth;
+        var y=HOOPS_RIM.y+levels[lv].y-bulge*0.09*Math.sin(depth*Math.PI)
+          -(st.rimBend*0.05)*(z-(HOOPS_RIM.z-0.2286))*(1-depth*0.7);
+        /* 球在網裡時把靠近球面的網線撐開，避免球穿過網線 */
+        if(st.ballPos&&st.ballPos.y<HOOPS_RIM.y+0.12
+            &&st.ballPos.y>HOOPS_RIM.y-0.58){
+          var bx=x-st.ballPos.x,bz=z-st.ballPos.z;
+          var bd=Math.hypot(bx,bz),minD=HOOPS_BALL_R+0.035;
+          if(bd<minD&&bd>0.001){
+            x=st.ballPos.x+bx/bd*minD;
+            z=st.ballPos.z+bz/bd*minD;
+            y-=0.015;
+          }
+        }
+        row.push([x,y,z]);
+      }
+      points.push(row);
     }
-    attr.needsUpdate=true;
-  }
-  if(st.netRings){
-    st.netRings.forEach(function(ring,level){
-      var depth=level/(st.netLevels.length-1);
-      var scale=1+bulge*0.55*Math.sin(depth*Math.PI);
-      ring.scale.set(scale,scale,1);
-      ring.position.x=HOOPS_RIM.x+(st.netSwayX+sway)*depth;
-      ring.position.z=HOOPS_RIM.z+st.netSwayZ*depth;
-      ring.position.y=HOOPS_RIM.y+st.netLevels[level].y
-        -bulge*0.1*Math.sin(depth*Math.PI);
-    });
+    var up=st._v3.set(0,1,0);
+    for(var pi=0;pi<st.netPairs.length;pi++){
+      var pair=st.netPairs[pi];
+      var pa=points[pair[0]][pair[1]],pb=points[pair[2]][pair[3]];
+      st._v1.set((pa[0]+pb[0])/2,(pa[1]+pb[1])/2,(pa[2]+pb[2])/2);
+      st._v2.set(pb[0]-pa[0],pb[1]-pa[1],pb[2]-pa[2]);
+      var len=st._v2.length()||0.001;
+      st._q.setFromUnitVectors(up,st._v2.normalize());
+      st._m.compose(st._v1,st._q,new THREE.Vector3(1,len,1));
+      st.net.setMatrixAt(pi,st._m);
+    }
+    st.net.instanceMatrix.needsUpdate=true;
+    if(st.netRings){
+      st.netRings.forEach(function(ring,level){
+        var depth=level/(levels.length-1);
+        var scale=1+bulge*0.42*Math.sin(depth*Math.PI);
+        ring.scale.set(scale,scale,1);
+        ring.position.x=HOOPS_RIM.x+(st.netSwayX+sway)*depth;
+        ring.position.z=HOOPS_RIM.z+st.netSwayZ*depth;
+        ring.position.y=HOOPS_RIM.y+levels[level].y
+          -bulge*0.09*Math.sin(depth*Math.PI);
+      });
+    }
   }
   /* 籃框彈性彎折 */
   var spring=-st.rimBend*90-st.rimBendV*7;
@@ -4877,6 +6077,7 @@ function hoopsUpdateCamera(dt){
   if(len<0.6){awayX=0;awayZ=1;len=1;}
   awayX/=len;awayZ/=len;
   var dist=portrait?7.3:6.9;
+  if(st.mode==="match")dist+=0.45;
   if(st.action&&(st.action.type==="dunk"||st.action.type==="shot"))dist-=1.1;
   if(st.charging)dist-=0.5;
   var desired=new THREE.Vector3(
@@ -4887,6 +6088,10 @@ function hoopsUpdateCamera(dt){
   var lookTarget=new THREE.Vector3(
     st.pos.x*0.34+HOOPS_RIM.x*0.66,1.95,
     st.pos.z*0.34+HOOPS_RIM.z*0.66);
+  if(hoopsDefenderActive()&&st.defPos){
+    lookTarget.x=lookTarget.x*0.82+st.defPos.x*0.18;
+    lookTarget.z=lookTarget.z*0.82+st.defPos.z*0.18;
+  }
   if(st.ballMode==="fly"&&st.shot){
     lookTarget.lerp(st.ballPos,0.45);
   }
@@ -4911,8 +6116,12 @@ document.addEventListener("keydown",function(e){
   else if(k==="arrowup"||k==="w"){st.keys.up=true;e.preventDefault();}
   else if(k==="arrowdown"||k==="s"){st.keys.down=true;e.preventDefault();}
   else if(k==="shift")st.keys.sprint=true;
-  else if(k==="e")hoopsCrossover();
-  else if(k==="r"){if(st.hasBall)hoopsResetPosition();else hoopsFetchBall();}
+  else if(k==="e"){
+    if(st.mode==="match"&&st.possession==="def")hoopsStealAttempt();
+    else hoopsCrossover();
+  }
+  else if(k==="q")hoopsCallBall();
+  else if(k==="r")hoopsResetPosition();
   else if(k===" "||k==="enter"){
     if(document.activeElement&&document.activeElement.tagName==="BUTTON"
         &&document.activeElement.id!=="hoopsShoot")return;
@@ -4998,12 +6207,36 @@ document.getElementById("app").addEventListener("click",function(e){
   else if(act==="game-home")setTab("home");
   else if(act==="hoops-jersey"){
     P.hoopsJersey=((P.hoopsJersey||0)+1)%HOOPS_JERSEYS.length;
-    save();hoopsApplyJersey();render();
+    save();hoopsApplyJersey();hoopsSyncSettings();
     toast("球衣換成"+HOOPS_JERSEYS[P.hoopsJersey].name);
   }
-  else if(act==="hoops-sound"){P.hoopsSound=P.hoopsSound?0:1;save();render();}
-  else if(act==="hoops-reset"){hoopsResetPosition();toast("回到罰球線");}
-  else if(act==="hoops-fetch")hoopsFetchBall();
+  else if(act==="hoops-sound"){
+    P.hoopsSound=P.hoopsSound?0:1;save();hoopsSyncSettings();
+  }
+  else if(act==="hoops-reset"){
+    var wasMatch=ensureHoopsState().mode==="match";
+    hoopsClosePanels();hoopsResetPosition();
+    toast(wasMatch?"單挑重新開始":"回到罰球線");
+  }
+  else if(act==="hoops-fetch"||act==="hoops-call")hoopsCallBall();
+  else if(act==="hoops-settings")hoopsOpenSettings();
+  else if(act==="hoops-settings-close")hoopsClosePanels();
+  else if(act==="hoops-defender"){
+    var hst=ensureHoopsState();
+    if(hst.mode==="match"){toast("單挑模式防守球員固定開啟");}
+    else{
+      P.hoopsDefender=P.hoopsDefender?0:1;save();
+      hoopsSyncDefenderVisible();hoopsSyncUI();
+      toast(P.hoopsDefender?"防守球員開啟":"防守球員關閉");
+    }
+  }
+  else if(act==="hoops-mode"){
+    if(el.dataset.v==="practice")hoopsStartPractice();
+    else hoopsStartMatch(parseInt(el.dataset.v,10));
+  }
+  else if(act==="hoops-rematch"){
+    hoopsStartMatch(ensureHoopsState().target);
+  }
   else if(act==="speak-text")speak(el.dataset.t);
   else if(act==="quick-wrong-cards")startCards("wrong");
   else if(act==="quick-wrong-quiz")
