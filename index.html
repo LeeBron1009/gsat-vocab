@@ -191,7 +191,7 @@ details.sync-help ol{margin:6px 0;padding-left:22px;line-height:1.75;font-size:1
 nav#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);
   border-top:1px solid var(--line);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-nav#tabbar .inner{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav#tabbar .inner{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 nav#tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 7px;
   font-size:12px;font-weight:600;color:var(--muted);min-height:58px}
 nav#tabbar button .ic{font-size:21px;line-height:1}
@@ -377,6 +377,20 @@ mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
 .game-setup .chip{padding:8px 13px;min-height:40px;font-size:13.5px}
 @media(max-width:420px){.game-card{min-height:78px}.game-preview{width:96px}.game-setup .chip{min-height:38px;padding:7px 12px}}
 @media (prefers-reduced-motion:reduce){.game-card.just{animation:none}.petal{display:none}}
+/* 放鬆分頁：泡泡池塘（跟單字無關、不用動腦） */
+.relax-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.relax-count{background:var(--good-soft);color:var(--good);font-weight:800;font-size:12.5px;
+  border-radius:999px;padding:6px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.relax-stage{position:relative;border-radius:20px;overflow:hidden;margin-top:12px;
+  height:min(60dvh,560px);min-height:380px;background:#2b8a94;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.relax-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+.relax-stage canvas:focus-visible{outline:3px solid var(--brand2);outline-offset:-3px}
+.relax-card .chips{margin:10px 0 0}
+.relax-card .chip{padding:8px 13px;min-height:40px;font-size:13.5px}
+@media(max-width:420px){nav#tabbar button{font-size:11px}
+  .relax-stage{height:min(57dvh,520px);min-height:350px}
+  .relax-card .chip{min-height:38px;padding:7px 11px}}
 </style>
 </head>
 <body>
@@ -392,6 +406,7 @@ mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
   <button data-tab="cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="15" rx="2.5"/><path d="M7 6V4.5A1.5 1.5 0 0 1 8.5 3h10A1.5 1.5 0 0 1 20 4.5V16"/></svg>單字卡</button>
   <button data-tab="quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/></svg>測驗</button>
   <button data-tab="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M4 19V5.5"/><path d="M8 8h8M8 12h5"/></svg>字表</button>
+  <button data-tab="relax"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="14" r="5.5"/><circle cx="17" cy="8" r="3.5"/><circle cx="18.5" cy="16.5" r="2.2"/><path d="M7 12.2a2.6 2.6 0 0 1 1.8-1.8"/></svg>放鬆</button>
   <button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9M10 20V4M16 20v-8M22 20H2" transform="translate(-1 0)"/></svg>進度</button>
 </div></nav>
 <div id="sheetRoot"></div>
@@ -478,7 +493,9 @@ function defaultProgress(){
     goal:30,autoSpeak:0,lastUnit:"",cardHeadCollapsed:0,examDate:"",maxStreak:0,updatedAt:0,
     quizMode:"smart",recentQuiz:[],
     /* 放鬆小遊戲：各對數的最佳步數、完成局數、音效開關 */ 
-    gameBest:{4:0,6:0,8:0},gameRounds:0,gameSound:1};
+    gameBest:{4:0,6:0,8:0},gameRounds:0,gameSound:1,
+    /* 放鬆分頁泡泡池塘：累計戳破數、場景、泡泡量 */ 
+    relaxPops:0,relaxScene:"pond",relaxDensity:1};
 }
 function cleanNumber(v,max){
   v=typeof v==="number"&&isFinite(v)?v:0;
@@ -530,6 +547,9 @@ function normalizeProgress(d){
   if(["smart","balanced","random"].indexOf(d.quizMode)>=0)p.quizMode=d.quizMode;
   p.gameSound=d.gameSound===0?0:1;
   p.gameRounds=cleanNumber(d.gameRounds);
+  p.relaxPops=cleanNumber(d.relaxPops);
+  if(["pond","dusk","night"].indexOf(d.relaxScene)>=0)p.relaxScene=d.relaxScene;
+  if([0,1,2].indexOf(d.relaxDensity)>=0)p.relaxDensity=d.relaxDensity;
   if(d.gameBest&&typeof d.gameBest==="object"){
     [4,6,8].forEach(function(k){p.gameBest[k]=cleanNumber(d.gameBest[k],999);});
   }
@@ -807,7 +827,7 @@ function mergeProgress(local,remote){
   Object.keys(r.days).forEach(function(k){
     out.days[k]=Math.max(out.days[k]||0,r.days[k]||0);
   });
-  ["reviews","quizDone","quizCorrect","quizTotal","maxStreak","gameRounds"].forEach(function(k){
+  ["reviews","quizDone","quizCorrect","quizTotal","maxStreak","gameRounds","relaxPops"].forEach(function(k){
     out[k]=Math.max(out[k]||0,r[k]||0);
   });
   [4,6,8].forEach(function(k){
@@ -815,7 +835,7 @@ function mergeProgress(local,remote){
     out.gameBest[k]=a&&b?Math.min(a,b):(a||b);
   });
   if(r.updatedAt>out.updatedAt){
-    ["goal","autoSpeak","lastUnit","cardHeadCollapsed","examDate","quizMode","gameSound"].forEach(function(k){
+    ["goal","autoSpeak","lastUnit","cardHeadCollapsed","examDate","quizMode","gameSound","relaxScene","relaxDensity"].forEach(function(k){
       out[k]=r[k];
     });
     if(r.recentQuiz.length)out.recentQuiz=r.recentQuiz;
@@ -1378,6 +1398,8 @@ var resetArmed=false;
 var quizTimerId=null;
 var gameState=null;              /* 放鬆小遊戲進行中的一局；離開再回來可接著玩 */
 var gameSetup={pairs:6,source:"learned"};
+var relaxState=null;             /* 泡泡池塘進行中的狀態；切分頁回來接著玩 */
+var relaxRAF=0,relaxLastT=0,relaxUnsaved=0;
 
 /* ---------- 返回堆疊（修復：測驗完按返回跳回測驗畫面） ----------
    每個主要畫面都是一筆紀錄，並同步到瀏覽器 history，手機的系統
@@ -1493,6 +1515,7 @@ function openSubView(v){
   });
 }
 function render(){
+  if(!(tab==="relax"&&!subView&&!unitLevel))stopRelax();
   /* 不再每次重繪都清統計快取（見 stats 的 TTL 與 save 的清除） */
   document.getElementById("streakChip").textContent="🔥 "+streak()+" 天";
   var app=document.getElementById("app");
@@ -1506,11 +1529,13 @@ function render(){
   else if(tab==="cards")app.innerHTML=cardHome?cardsHomeHTML():cardsHTML();
   else if(tab==="quiz")app.innerHTML=quizHTML();
   else if(tab==="list"){app.innerHTML=listHTML();bindList();}
+  else if(tab==="relax")app.innerHTML=relaxHTML();
   else if(tab==="progress")app.innerHTML=progressHTML();
   maybeAutoSpeak();
   maybeQuizSpeak();
   syncQuizTimer();
   bindCardSwipe();
+  if(tab==="relax"&&!subView&&!unitLevel)initRelax();
 }
 function levelRowsHTML(){
   var s=stats(),h="";
@@ -2927,7 +2952,8 @@ function brandCardHTML(){
     +'<div class="grid2" style="margin-top:16px">'
     +'<button class="btn ghost" data-act="download-logo-png">下載 Logo（PNG）</button>'
     +'<button class="btn ghost" data-act="download-logo-svg">下載 Logo（SVG）</button></div>'
-    +'<h3 style="margin:18px 0 0">v2.5 本次更新</h3><ul class="changelog">'
+    +'<h3 style="margin:18px 0 0">v2.6 本次更新</h3><ul class="changelog">'
+    +'<li><b>新增第六個分頁「放鬆」</b>：在「進度」左邊，裡面是跟單字完全無關的「泡泡池塘」——戳泡泡、點水面起漣漪、小魚會游向你點的地方，可換晨光／黃昏／星夜場景與泡泡量，還有呼吸圈；沒有計時、沒有輸贏，累計戳破數會跟著進度同步。</li>'
     +'<li><b>放鬆小遊戲「單字配對花園」</b>：首頁新增翻牌配對，英文配中文，沒有計時與扣分，也不影響複習排程；可選學過的字、收藏＋弱點或 Level 1–2，最佳步數會跟著進度同步。</li>'
     +'<li><b>全新 Logo</b>：標誌、網站圖示與首頁浮水印統一，進度頁可下載 PNG／SVG。</li>'
     +'<li><b>自適應間隔複習</b>：每個字依答對狀況自動調整下次複習間隔，評分按鈕直接顯示「幾天後複習」。</li>'
@@ -2970,7 +2996,7 @@ function progressHTML(){
     +'<button class="chip'+(P.autoSpeak?" on":"")+'" data-act="toggle-speak">單字卡自動發音：'+(P.autoSpeak?"開":"關")+'</button>'
     +'<button class="chip" data-act="test-speak">🔊 測試發音</button>'
     +'<p class="small muted" style="margin:8px 0 0">點「測試發音」應該會聽到 vocabulary；沒聲音時先確認媒體音量，裝置沒有英文語音包時會自動改播線上發音（需網路）。</p>'
-    +'<p class="small muted" style="margin:10px 0 0">版本 v2.5・新增放鬆小遊戲「單字配對花園」，詳見下方品牌卡。進度格式與舊版完全相容，覆蓋更新不會遺失紀錄。</p></div>'
+    +'<p class="small muted" style="margin:10px 0 0">版本 v2.6・新增「放鬆」分頁與泡泡池塘，單字配對花園保留，詳見下方品牌卡。進度格式與舊版完全相容，覆蓋更新不會遺失紀錄。</p></div>'
     +brandCardHTML()
     +driveSyncCardHTML()
     +'<div class="card"><h3>進度備份</h3><p class="small muted">進度存在這台裝置裡。換手機或清資料前，先匯出備份檔，之後可匯入還原。</p>'
@@ -3564,6 +3590,507 @@ function gameHTML(){
   return h;
 }
 
+/* ---------- 放鬆分頁：泡泡池塘 ----------
+   跟英文單字完全無關、不用動腦：泡泡慢慢往上漂，點一下戳破，
+   點水面起漣漪、小魚游向你點的地方，拖著手指劃會冒出一串小泡泡。
+   沒有計時、沒有分數壓力、沒有輸贏，也不影響任何複習進度；
+   只有累計戳破數與場景設定存在進度裡跟著同步。 */
+var RELAX_SCENES={
+  pond:{top:"#9fe3d2",mid:"#3fa8a0",deep:"#1f7a8c",hues:[160,185,205,265,330],
+    mote:"rgba(255,255,255,.55)",pad:"#2e8b6e",padEdge:"#1f6b52",flower:"#f7a8c4"},
+  dusk:{top:"#ffd9a0",mid:"#f2a0b5",deep:"#5b5aa6",hues:[25,340,300,265,200],
+    mote:"rgba(255,240,220,.65)",pad:"#4a7a72",padEdge:"#35594f",flower:"#ffd166"},
+  night:{top:"#2a3f7d",mid:"#1d2f63",deep:"#0d1838",hues:[210,250,290,180,330],
+    mote:"rgba(210,225,255,.7)",pad:"#234d4a",padEdge:"#173633",flower:"#c9b8ff"}
+};
+var RELAX_NOTES=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51];
+var RELAX_CHEER=["好舒服","慢慢來就好","深呼吸","什麼都不用想","就這樣漂著"];
+function ensureRelaxState(){
+  if(!relaxState)relaxState={W:0,H:0,bubbles:[],ripples:[],drops:[],fish:[],
+    motes:[],texts:[],stars:[],session:0,breath:false,spawnT:0,note:0,
+    lastPop:0,t:0,cheer:0,pointer:{down:false,x:0,y:0}};
+  return relaxState;
+}
+function relaxHTML(){
+  var st=ensureRelaxState();
+  var scenes=[["pond","晨光池塘"],["dusk","黃昏"],["night","星夜"]];
+  var dens=[[0,"泡泡少一點"],[1,"剛剛好"],[2,"多多泡泡"]];
+  return '<div class="card relax-card" style="padding:16px 18px">'
+    +'<div class="relax-head"><h2 style="margin:0">泡泡池塘</h2>'
+    +'<span class="relax-count">這次戳破 <span id="relaxSession">'+st.session
+    +'</span> 顆・累計 <span id="relaxTotal">'+P.relaxPops+'</span> 顆</span></div>'
+    +'<p class="small muted" style="margin:6px 0 0;line-height:1.65">'
+    +'不用想、不用贏。點泡泡把它戳破，點水面會有漣漪，'
+    +'小魚會游向你點的地方；拖著手指慢慢劃，也會冒出一串小泡泡。</p>'
+    +'<div class="chips" aria-label="場景">'+scenes.map(function(o){
+        return '<button class="chip'+(P.relaxScene===o[0]?" on":"")
+          +'" data-act="relax-scene" data-v="'+o[0]+'">'+o[1]+'</button>';
+      }).join("")
+    +'<button class="chip'+(st.breath?" on":"")+'" data-act="relax-breath">呼吸圈'
+    +(st.breath?"開":"關")+'</button></div>'
+    +'<div class="chips" aria-label="泡泡量與音效" style="margin-top:8px">'
+    +dens.map(function(o){
+        return '<button class="chip'+(P.relaxDensity===o[0]?" on":"")
+          +'" data-act="relax-density" data-v="'+o[0]+'">'+o[1]+'</button>';
+      }).join("")
+    +'<button class="chip'+(P.gameSound?" on":"")+'" data-act="game-sound">音效'
+    +(P.gameSound?"開":"關")+'</button>'
+    +'<button class="chip" data-act="relax-burst">來一陣泡泡雨</button></div>'
+    +'<div class="relax-stage"><canvas id="relaxCanvas" tabindex="0" role="img" '
+    +'aria-label="泡泡池塘：點泡泡戳破它，點水面起漣漪，小魚會游過來。'
+    +'也可以按空白鍵戳破一顆泡泡"></canvas></div>'
+    +'<p class="small muted" style="margin:10px 2px 0">背累了就來這裡漂一下，'
+    +'想回去背單字，點下面其他分頁就好，泡泡會在這裡等你。</p></div>'
+    +'<div class="card continue-card"><div class="continue-main">'
+    +'<h3 style="margin:0">單字配對花園還在</h3>'
+    +'<div class="unit-range">想順便眼熟單字的話，翻牌配對一樣可以玩。</div></div>'
+    +'<button class="btn small ghost" data-act="open-game">去配對花園</button></div>';
+}
+function stopRelax(){
+  if(relaxRAF)cancelAnimationFrame(relaxRAF);
+  relaxRAF=0;relaxLastT=0;
+  if(relaxUnsaved){relaxUnsaved=0;save();}
+}
+function relaxSpeedFactor(){
+  try{
+    if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return 0.45;
+  }catch(e){}
+  return 1;
+}
+function relaxTarget(){
+  var st=ensureRelaxState();
+  var base=[8,14,22][P.relaxDensity]||14;
+  var scale=st.W?Math.max(0.75,Math.min(1.45,st.W/430)):1;
+  return Math.round(base*scale);
+}
+function relaxSpawnBubble(x,y,r){
+  var st=ensureRelaxState(),sc=RELAX_SCENES[P.relaxScene]||RELAX_SCENES.pond;
+  if(st.bubbles.length>=70)return;
+  r=r||(13+Math.pow(Math.random(),1.6)*30);
+  st.bubbles.push({
+    x:x==null?20+Math.random()*Math.max(40,st.W-40):x,
+    y:y==null?st.H+r+6:y,r:r,
+    speed:(20+Math.random()*30)*(30/(r+14)),
+    wob:Math.random()*Math.PI*2,wobAmp:6+Math.random()*14,
+    hue:sc.hues[Math.floor(Math.random()*sc.hues.length)]
+  });
+}
+function relaxSeed(){
+  var st=ensureRelaxState(),i;
+  if(!st.bubbles.length){
+    var n=relaxTarget();
+    for(i=0;i<n;i++)
+      relaxSpawnBubble(null,Math.random()*st.H);
+  }
+  if(!st.fish.length){
+    var cols=[["#ff8c42","#fff3e6"],["#f7a8c4","#ffffff"],["#ffc94d","#fff7dd"]];
+    for(i=0;i<3;i++){
+      st.fish.push({x:st.W*(0.25+0.25*i),y:st.H*(0.55+0.14*i),
+        angle:Math.random()*Math.PI*2,speed:26+Math.random()*14,
+        len:54+Math.random()*18,phase:Math.random()*6,
+        tx:st.W*Math.random(),ty:st.H*(0.3+Math.random()*0.55),
+        retarget:2+Math.random()*3,c1:cols[i][0],c2:cols[i][1]});
+    }
+  }
+  if(!st.motes.length){
+    for(i=0;i<26;i++)st.motes.push({x:Math.random(),y:Math.random(),
+      r:1+Math.random()*2.2,ph:Math.random()*6,fall:4+Math.random()*8});
+  }
+  if(!st.stars.length){
+    for(i=0;i<70;i++)st.stars.push({x:Math.random(),y:Math.random()*0.75,
+      r:0.7+Math.random()*1.6,ph:Math.random()*6});
+  }
+}
+function relaxChime(freq,delay,vol){
+  if(!P.gameSound)return;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    if(!gameAudio)gameAudio=new AC();
+    if(gameAudio.state==="suspended")gameAudio.resume();
+    var t=gameAudio.currentTime+(delay||0);
+    [[freq,vol||0.11],[freq*2,(vol||0.11)*0.35]].forEach(function(pair){
+      var o=gameAudio.createOscillator(),g=gameAudio.createGain();
+      o.type="sine";o.frequency.value=pair[0];
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(pair[1],t+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.45);
+      o.connect(g);g.connect(gameAudio.destination);
+      o.start(t);o.stop(t+0.5);
+    });
+  }catch(e){}
+}
+function relaxRipple(x,y,big){
+  var st=ensureRelaxState();
+  st.ripples.push({x:x,y:y,r:6,max:big?86:44,a:0.55});
+  if(st.ripples.length>26)st.ripples.shift();
+}
+function relaxPopAt(idx){
+  var st=ensureRelaxState(),b=st.bubbles[idx];
+  if(!b)return;
+  st.bubbles.splice(idx,1);
+  for(var i=0;i<11;i++){
+    var ang=Math.random()*Math.PI*2,sp=26+Math.random()*70;
+    st.drops.push({x:b.x,y:b.y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-24,
+      r:1.6+Math.random()*3,life:0.55+Math.random()*0.3,hue:b.hue});
+  }
+  relaxRipple(b.x,b.y,false);
+  var now=Date.now();
+  if(now-st.lastPop>1400)st.note=0;
+  st.lastPop=now;
+  relaxChime(RELAX_NOTES[Math.min(RELAX_NOTES.length-1,st.note)]);
+  st.note=(st.note+1)%RELAX_NOTES.length;
+  st.session++;P.relaxPops++;relaxUnsaved++;
+  if(relaxUnsaved>=10){relaxUnsaved=0;save();}
+  var sEl=document.getElementById("relaxSession");
+  var tEl=document.getElementById("relaxTotal");
+  if(sEl)sEl.textContent=st.session;
+  if(tEl)tEl.textContent=P.relaxPops;
+  if(st.session%20===0){
+    st.texts.push({x:st.W/2,y:st.H*0.42,
+      text:RELAX_CHEER[st.cheer%RELAX_CHEER.length],life:2.4});
+    st.cheer++;
+  }
+  st.spawnT=Math.min(st.spawnT,0.35);
+}
+function relaxBurst(){
+  var st=ensureRelaxState();
+  if(!st.W)return;
+  for(var i=0;i<16;i++)
+    relaxSpawnBubble(16+Math.random()*Math.max(40,st.W-32),
+      st.H+10+Math.random()*130);
+  relaxChime(659.25,0,0.08);relaxChime(783.99,0.09,0.08);
+  relaxChime(1046.5,0.18,0.08);
+}
+function relaxPointerPos(canvas,e){
+  var rect=canvas.getBoundingClientRect(),st=ensureRelaxState();
+  return{x:(e.clientX-rect.left)*(st.W/Math.max(1,rect.width)),
+         y:(e.clientY-rect.top)*(st.H/Math.max(1,rect.height))};
+}
+function relaxTap(x,y){
+  var st=ensureRelaxState();
+  for(var i=st.bubbles.length-1;i>=0;i--){
+    var b=st.bubbles[i],dx=x-b.x,dy=y-b.y;
+    if(dx*dx+dy*dy<=(b.r+12)*(b.r+12)){relaxPopAt(i);return;}
+  }
+  relaxRipple(x,y,true);
+  relaxChime(Math.random()<0.5?261.63:329.63,0,0.05);
+  st.fish.forEach(function(f,n){
+    f.tx=Math.max(36,Math.min(st.W-36,x+(n-1)*46));
+    f.ty=Math.max(46,Math.min(st.H-36,y+(n%2?26:-18)));
+    f.retarget=4+Math.random()*2;
+  });
+  for(var k=0;k<3;k++)
+    relaxSpawnBubble(x+(Math.random()-0.5)*36,y+14+Math.random()*20,
+      8+Math.random()*9);
+}
+function initRelax(){
+  var canvas=document.getElementById("relaxCanvas");
+  if(!canvas||!canvas.getContext)return;
+  var st=ensureRelaxState();
+  var W=canvas.clientWidth,H=canvas.clientHeight;
+  if(!W||!H)return;
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  if(st.W&&st.H&&(st.W!==W||st.H!==H)){
+    var sx=W/st.W,sy=H/st.H;
+    st.bubbles.forEach(function(b){b.x*=sx;b.y*=sy;});
+    st.fish.forEach(function(f){f.x*=sx;f.y*=sy;f.tx*=sx;f.ty*=sy;});
+    st.ripples.forEach(function(r){r.x*=sx;r.y*=sy;});
+    st.drops.forEach(function(d){d.x*=sx;d.y*=sy;});
+    st.texts.forEach(function(t){t.x*=sx;t.y*=sy;});
+  }
+  st.W=W;st.H=H;
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  var ctx=canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  relaxSeed();
+  canvas.addEventListener("pointerdown",function(e){
+    e.preventDefault();
+    try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+    var pos=relaxPointerPos(canvas,e);
+    st.pointer.down=true;st.pointer.x=pos.x;st.pointer.y=pos.y;
+    relaxTap(pos.x,pos.y);
+  });
+  canvas.addEventListener("pointermove",function(e){
+    if(!st.pointer.down)return;
+    var pos=relaxPointerPos(canvas,e);
+    var dx=pos.x-st.pointer.x,dy=pos.y-st.pointer.y;
+    if(dx*dx+dy*dy>26*26){
+      st.pointer.x=pos.x;st.pointer.y=pos.y;
+      relaxSpawnBubble(pos.x,pos.y+8,8+Math.random()*11);
+      relaxRipple(pos.x,pos.y,false);
+    }
+  });
+  function endPointer(){st.pointer.down=false;}
+  canvas.addEventListener("pointerup",endPointer);
+  canvas.addEventListener("pointercancel",endPointer);
+  canvas.addEventListener("keydown",function(e){
+    if(e.key===" "||e.key==="Enter"){
+      e.preventDefault();
+      if(st.bubbles.length){
+        var best=0;
+        st.bubbles.forEach(function(b,i){
+          if(b.r>st.bubbles[best].r)best=i;
+        });
+        relaxPopAt(best);
+      }else relaxTap(st.W/2,st.H/2);
+    }
+  });
+  relaxDraw(ctx);
+  if(relaxRAF)cancelAnimationFrame(relaxRAF);
+  relaxLastT=0;
+  relaxRAF=requestAnimationFrame(function(ts){relaxLoop(ctx,ts);});
+}
+function relaxLoop(ctx,ts){
+  var st=ensureRelaxState();
+  if(tab!=="relax"||subView||unitLevel
+      ||!document.getElementById("relaxCanvas")){stopRelax();return;}
+  if(!relaxLastT)relaxLastT=ts;
+  var dt=Math.min(0.05,(ts-relaxLastT)/1000);
+  relaxLastT=ts;
+  relaxUpdate(dt);
+  relaxDraw(ctx);
+  relaxRAF=requestAnimationFrame(function(next){relaxLoop(ctx,next);});
+}
+function relaxUpdate(dt){
+  var st=ensureRelaxState(),sf=relaxSpeedFactor();
+  st.t+=dt;
+  st.spawnT-=dt;
+  if(st.bubbles.length<relaxTarget()&&st.spawnT<=0){
+    relaxSpawnBubble();st.spawnT=0.45+Math.random()*0.7;
+  }
+  for(var i=st.bubbles.length-1;i>=0;i--){
+    var b=st.bubbles[i];
+    b.y-=b.speed*sf*dt;
+    b.wob+=dt*1.6;
+    b.x+=Math.sin(b.wob)*b.wobAmp*dt;
+    if(b.x<b.r*0.5)b.x=b.r*0.5;
+    if(b.x>st.W-b.r*0.5)b.x=st.W-b.r*0.5;
+    if(b.y<-b.r-8)st.bubbles.splice(i,1);
+  }
+  for(i=st.ripples.length-1;i>=0;i--){
+    var r=st.ripples[i];
+    r.r+=52*dt;r.a-=0.5*dt;
+    if(r.r>r.max||r.a<=0)st.ripples.splice(i,1);
+  }
+  for(i=st.drops.length-1;i>=0;i--){
+    var d=st.drops[i];
+    d.life-=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=130*dt;d.vx*=0.98;
+    if(d.life<=0)st.drops.splice(i,1);
+  }
+  for(i=st.texts.length-1;i>=0;i--){
+    st.texts[i].life-=dt;st.texts[i].y-=14*dt;
+    if(st.texts[i].life<=0)st.texts.splice(i,1);
+  }
+  st.motes.forEach(function(m){
+    m.y+=(m.fall*sf*dt)/Math.max(1,st.H);
+    m.x+=Math.sin(st.t*0.7+m.ph)*0.008*dt;
+    if(m.y>1.02){m.y=-0.02;m.x=Math.random();}
+  });
+  st.fish.forEach(function(f){
+    f.retarget-=dt;
+    var dx=f.tx-f.x,dy=f.ty-f.y,dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<34||f.retarget<=0){
+      f.tx=44+Math.random()*Math.max(60,st.W-88);
+      f.ty=54+Math.random()*Math.max(60,st.H-108);
+      f.retarget=3.5+Math.random()*3.5;
+      dx=f.tx-f.x;dy=f.ty-f.y;dist=Math.sqrt(dx*dx+dy*dy)||1;
+    }
+    var want=Math.atan2(dy,dx),diff=want-f.angle;
+    while(diff>Math.PI)diff-=Math.PI*2;
+    while(diff<-Math.PI)diff+=Math.PI*2;
+    f.angle+=Math.max(-1.5*dt,Math.min(1.5*dt,diff));
+    var sp=f.speed*sf*(dist>120?1.25:0.8);
+    f.x+=Math.cos(f.angle)*sp*dt;
+    f.y+=Math.sin(f.angle)*sp*dt;
+    f.x=Math.max(28,Math.min(st.W-28,f.x));
+    f.y=Math.max(34,Math.min(st.H-28,f.y));
+  });
+}
+function relaxDrawPad(ctx,x,y,r,rot,sc){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+  ctx.fillStyle=sc.pad;ctx.strokeStyle=sc.padEdge;ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.arc(0,0,r,0.5,Math.PI*2-0.5);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.28)";ctx.lineWidth=1.4;
+  for(var i=0;i<5;i++){
+    var a=0.9+i*1.05;
+    ctx.beginPath();ctx.moveTo(0,0);
+    ctx.lineTo(Math.cos(a)*r*0.86,Math.sin(a)*r*0.86);ctx.stroke();
+  }
+  ctx.restore();
+}
+function relaxDrawFlower(ctx,x,y,sc){
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle=sc.flower;
+  for(var i=0;i<6;i++){
+    var a=i*Math.PI/3;
+    ctx.beginPath();
+    ctx.ellipse(Math.cos(a)*8,Math.sin(a)*8,8,5,a,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.fillStyle="#ffd166";
+  ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function relaxDrawFish(ctx,f,st){
+  var wig=Math.sin(st.t*6+f.phase)*0.35,L=f.len,Wd=L*0.34;
+  ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);
+  ctx.globalAlpha=0.88;
+  ctx.fillStyle=f.c1;
+  ctx.beginPath();
+  ctx.moveTo(-L*0.42,0);
+  ctx.lineTo(-L*0.72,-Wd*0.72+wig*10);
+  ctx.quadraticCurveTo(-L*0.6,wig*8,-L*0.72,Wd*0.72+wig*10);
+  ctx.closePath();ctx.fill();
+  var grad=ctx.createLinearGradient(-L/2,0,L/2,0);
+  grad.addColorStop(0,f.c2);grad.addColorStop(0.45,f.c1);grad.addColorStop(1,f.c1);
+  ctx.fillStyle=grad;
+  ctx.beginPath();
+  ctx.moveTo(-L*0.48,0);
+  ctx.quadraticCurveTo(-L*0.1,-Wd,L*0.34,-Wd*0.42);
+  ctx.quadraticCurveTo(L*0.55,0,L*0.34,Wd*0.42);
+  ctx.quadraticCurveTo(-L*0.1,Wd,-L*0.48,0);
+  ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.75)";
+  ctx.beginPath();ctx.ellipse(-L*0.08,-Wd*0.28,L*0.16,Wd*0.3,-0.4,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(L*0.12,Wd*0.3,L*0.12,Wd*0.24,0.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=f.c1;
+  ctx.beginPath();
+  ctx.ellipse(0,Wd*0.55,L*0.16,Wd*0.3,0.7+wig*0.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";
+  ctx.beginPath();ctx.arc(L*0.36,-Wd*0.22,3.6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#223";
+  ctx.beginPath();ctx.arc(L*0.38,-Wd*0.22,1.9,0,Math.PI*2);ctx.fill();
+  ctx.restore();ctx.globalAlpha=1;
+}
+function relaxDraw(ctx){
+  var st=ensureRelaxState(),sc=RELAX_SCENES[P.relaxScene]||RELAX_SCENES.pond;
+  var W=st.W,H=st.H,i;
+  var grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,sc.top);grad.addColorStop(0.55,sc.mid);
+  grad.addColorStop(1,sc.deep);
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  if(P.relaxScene==="night"){
+    st.stars.forEach(function(s){
+      ctx.globalAlpha=0.45+0.45*Math.sin(st.t*1.6+s.ph);
+      ctx.fillStyle="#eaf0ff";
+      ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,Math.PI*2);ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    ctx.fillStyle="rgba(245,240,210,.16)";
+    ctx.beginPath();ctx.arc(W-64,58,42,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#f5f0d2";
+    ctx.beginPath();ctx.arc(W-64,58,26,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=sc.top;
+    ctx.beginPath();ctx.arc(W-52,50,22,0,Math.PI*2);ctx.fill();
+  }else{
+    var sunX=W-66,sunY=P.relaxScene==="dusk"?86:62;
+    ctx.fillStyle=P.relaxScene==="dusk"
+      ?"rgba(255,190,110,.35)":"rgba(255,250,210,.4)";
+    ctx.beginPath();ctx.arc(sunX,sunY,46,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=P.relaxScene==="dusk"?"#ffb26b":"#fff3b0";
+    ctx.beginPath();ctx.arc(sunX,sunY,27,0,Math.PI*2);ctx.fill();
+  }
+  ctx.strokeStyle="rgba(255,255,255,.2)";ctx.lineWidth=2;
+  for(i=0;i<4;i++){
+    var wy=H*(0.2+i*0.2)+Math.sin(st.t*0.8+i*1.7)*4;
+    ctx.beginPath();
+    for(var x=0;x<=W;x+=16){
+      var yy=wy+Math.sin(x*0.03+st.t*1.1+i)*3;
+      if(x===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+    }
+    ctx.stroke();
+  }
+  st.motes.forEach(function(m){
+    ctx.globalAlpha=0.35+0.3*Math.sin(st.t+m.ph);
+    ctx.fillStyle=sc.mote;
+    ctx.beginPath();
+    ctx.arc(m.x*W+Math.sin(st.t*0.9+m.ph)*8,m.y*H,m.r,0,Math.PI*2);
+    ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  st.fish.forEach(function(f){relaxDrawFish(ctx,f,st);});
+  relaxDrawPad(ctx,W*0.13,H*0.84,Math.min(52,W*0.14),
+    0.6+Math.sin(st.t*0.5)*0.04,sc);
+  relaxDrawPad(ctx,W*0.88,H*0.7,Math.min(42,W*0.11),
+    2.4+Math.sin(st.t*0.4+2)*0.04,sc);
+  relaxDrawPad(ctx,W*0.72,H*0.14,Math.min(34,W*0.09),
+    4.1+Math.sin(st.t*0.45+4)*0.04,sc);
+  relaxDrawFlower(ctx,W*0.16,H*0.8,sc);
+  st.ripples.forEach(function(r){
+    for(var k=0;k<3;k++){
+      var rr=r.r-k*13;
+      if(rr<=2)continue;
+      ctx.strokeStyle="rgba(255,255,255,"+Math.max(0,r.a-k*0.16)+")";
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.ellipse(r.x,r.y,rr,rr*0.42,0,0,Math.PI*2);
+      ctx.stroke();
+    }
+  });
+  if(st.breath){
+    var cyc=st.t%8,inhale=cyc<4;
+    var ph=inhale?cyc/4:(cyc-4)/4;
+    var ease=0.5-0.5*Math.cos(ph*Math.PI);
+    var br=inhale?44+ease*52:96-ease*52;
+    ctx.fillStyle="rgba(255,255,255,.14)";
+    ctx.beginPath();ctx.arc(W/2,H/2,br,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(W/2,H/2,br,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.95)";
+    ctx.font="700 16px sans-serif";ctx.textAlign="center";
+    ctx.fillText(inhale?"慢慢吸氣":"慢慢吐氣",W/2,H/2+6);
+  }
+  st.bubbles.forEach(function(b){
+    var bg=ctx.createRadialGradient(
+      b.x-b.r*0.35,b.y-b.r*0.4,b.r*0.1,b.x,b.y,b.r);
+    bg.addColorStop(0,"rgba(255,255,255,.75)");
+    bg.addColorStop(0.35,"hsla("+b.hue+",85%,88%,.28)");
+    bg.addColorStop(0.85,"hsla("+b.hue+",85%,78%,.16)");
+    bg.addColorStop(1,"hsla("+b.hue+",90%,92%,.5)");
+    ctx.fillStyle=bg;
+    ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="hsla("+b.hue+",90%,94%,.85)";ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.9)";
+    ctx.save();ctx.translate(b.x-b.r*0.36,b.y-b.r*0.42);ctx.rotate(-0.6);
+    ctx.beginPath();
+    ctx.ellipse(0,0,b.r*0.2,b.r*0.1,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  });
+  st.drops.forEach(function(d){
+    ctx.globalAlpha=Math.max(0,Math.min(1,d.life*1.8));
+    ctx.fillStyle="hsla("+d.hue+",90%,90%,.95)";
+    ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,Math.PI*2);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  st.texts.forEach(function(t){
+    ctx.globalAlpha=Math.max(0,Math.min(1,t.life/1.4));
+    ctx.fillStyle="#ffffff";
+    ctx.font="800 22px sans-serif";ctx.textAlign="center";
+    ctx.shadowColor="rgba(0,40,60,.45)";ctx.shadowBlur=8;
+    ctx.fillText(t.text,t.x,t.y);
+    ctx.shadowBlur=0;
+  });
+  ctx.globalAlpha=1;
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)stopRelax();
+  else if(tab==="relax"&&!subView&&!unitLevel)initRelax();
+});
+var relaxResizeT=null;
+window.addEventListener("resize",function(){
+  if(tab!=="relax"||subView||unitLevel)return;
+  clearTimeout(relaxResizeT);
+  relaxResizeT=setTimeout(function(){
+    if(tab==="relax"&&!subView&&!unitLevel)initRelax();
+  },160);
+});
+
 /* ---------- 事件 ---------- */
 document.getElementById("tabbar").addEventListener("click",function(e){
   var b=e.target.closest("button[data-tab]");if(b)setTab(b.dataset.tab);
@@ -3617,6 +4144,12 @@ document.getElementById("app").addEventListener("click",function(e){
   }
   else if(act==="game-sound"){P.gameSound=P.gameSound?0:1;save();render();}
   else if(act==="game-home")setTab("home");
+  else if(act==="relax-scene"){P.relaxScene=el.dataset.v;save();render();}
+  else if(act==="relax-density"){P.relaxDensity=parseInt(el.dataset.v,10);save();render();}
+  else if(act==="relax-breath"){
+    ensureRelaxState();relaxState.breath=!relaxState.breath;render();
+  }
+  else if(act==="relax-burst")relaxBurst();
   else if(act==="speak-text")speak(el.dataset.t);
   else if(act==="quick-wrong-cards")startCards("wrong");
   else if(act==="quick-wrong-quiz")
