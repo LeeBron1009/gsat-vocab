@@ -329,6 +329,54 @@ mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
 .brand-en{font-size:11.5px;font-weight:800;letter-spacing:.22em;color:var(--brand);margin-top:3px}
 .brand-tag{color:var(--muted);font-size:13.5px;margin-top:6px;line-height:1.6}
 .changelog{margin:10px 0 0;padding-left:20px;line-height:1.75;font-size:14px}
+/* 放鬆小遊戲：單字配對花園 */
+.game-entry{background:linear-gradient(150deg,color-mix(in srgb,var(--good) 12%,var(--card)),var(--card) 65%);
+  border:1.5px solid color-mix(in srgb,var(--good) 35%,var(--line))}
+.game-entry-top{display:flex;gap:14px;align-items:center}
+.game-entry-main{flex:1;min-width:0}
+.game-entry-main h3{margin:0 0 5px;font-size:17px}
+.game-preview{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none;width:112px}
+.game-preview span{border:1.5px solid color-mix(in srgb,var(--good) 40%,var(--line));
+  background:var(--card);border-radius:11px;padding:8px 4px;text-align:center;
+  font-size:13px;font-weight:700;line-height:1.25}
+.game-preview span.en{font-family:Georgia,"Times New Roman",serif}
+.game-preview span.back{background:linear-gradient(150deg,#15935c,#2f9e8f);border-color:transparent;color:#fff}
+.game-board{display:grid;gap:9px;max-width:560px;margin:4px auto}
+.game-board.c3{grid-template-columns:repeat(3,1fr)}
+.game-board.c4{grid-template-columns:repeat(4,1fr)}
+.game-card{position:relative;min-height:98px;border-radius:16px;border:1.5px solid var(--line);
+  background:var(--card);padding:10px 6px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:4px;text-align:center;word-break:break-word;
+  transition:transform .15s,background .2s,border-color .2s}
+.game-card:active{transform:scale(.97)}
+.game-card.back{background:linear-gradient(150deg,#15935c,#2f9e8f 55%,#2f3fb8);
+  border-color:transparent;color:#fff}
+.game-card.back svg{width:30px;height:30px;stroke:rgba(255,255,255,.92);fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.game-card .g-en{font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:700;line-height:1.2}
+.game-board.c4 .g-en{font-size:16.5px}
+.game-card .g-zh{font-size:15.5px;font-weight:700;line-height:1.45}
+.game-board.c4 .g-zh{font-size:14px}
+.game-card .g-pos{font-size:11px;color:var(--muted)}
+.game-card.open{border-color:var(--brand2);background:var(--brand-soft)}
+.game-card.matched{border-color:var(--good);background:var(--good-soft);cursor:default}
+.game-card .g-check{position:absolute;top:6px;right:9px;color:var(--good);font-weight:800;font-size:14px}
+.game-card.hint{outline:3px solid var(--amber);outline-offset:2px}
+@keyframes gamePop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+.game-card.just{animation:gamePop .28s ease}
+.game-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.game-stats span{background:var(--brand-soft);color:var(--brand);border-radius:999px;
+  padding:5px 12px;font-size:12.5px;font-weight:700}
+.game-msg{text-align:center;font-weight:700;min-height:26px;margin:12px 0 2px;color:var(--good);line-height:1.55}
+.game-done{position:relative;overflow:hidden;text-align:center}
+.game-done .word-row{text-align:left}
+.petal{position:absolute;top:-16px;width:10px;height:14px;border-radius:60% 0 60% 0;
+  opacity:.85;pointer-events:none;animation:petalFall 2.8s ease-in forwards}
+@keyframes petalFall{to{transform:translateY(420px) rotate(320deg);opacity:0}}
+.game-setup .chips{margin:8px 0 0}
+.game-setup .chip{padding:8px 13px;min-height:40px;font-size:13.5px}
+@media(max-width:420px){.game-card{min-height:78px}.game-preview{width:96px}.game-setup .chip{min-height:38px;padding:7px 12px}}
+@media (prefers-reduced-motion:reduce){.game-card.just{animation:none}.petal{display:none}}
 </style>
 </head>
 <body>
@@ -428,7 +476,9 @@ var memoryStore=null;
 function defaultProgress(){
   return{words:{},days:{},reviews:0,quizDone:0,quizCorrect:0,quizTotal:0,
     goal:30,autoSpeak:0,lastUnit:"",cardHeadCollapsed:0,examDate:"",maxStreak:0,updatedAt:0,
-    quizMode:"smart",recentQuiz:[]};
+    quizMode:"smart",recentQuiz:[],
+    /* 放鬆小遊戲：各對數的最佳步數、完成局數、音效開關 */ 
+    gameBest:{4:0,6:0,8:0},gameRounds:0,gameSound:1};
 }
 function cleanNumber(v,max){
   v=typeof v==="number"&&isFinite(v)?v:0;
@@ -478,6 +528,11 @@ function normalizeProgress(d){
   if(typeof d.lastUnit==="string"&&UNIT_IDX[d.lastUnit])p.lastUnit=d.lastUnit;
   if(typeof d.examDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d.examDate))p.examDate=d.examDate;
   if(["smart","balanced","random"].indexOf(d.quizMode)>=0)p.quizMode=d.quizMode;
+  p.gameSound=d.gameSound===0?0:1;
+  p.gameRounds=cleanNumber(d.gameRounds);
+  if(d.gameBest&&typeof d.gameBest==="object"){
+    [4,6,8].forEach(function(k){p.gameBest[k]=cleanNumber(d.gameBest[k],999);});
+  }
   if(typeof d.updatedAt==="number"&&isFinite(d.updatedAt))p.updatedAt=Math.max(0,d.updatedAt);
   if(Array.isArray(d.recentQuiz)){
     p.recentQuiz=d.recentQuiz.filter(function(i){return WORDS[i];}).slice(-60);
@@ -752,11 +807,15 @@ function mergeProgress(local,remote){
   Object.keys(r.days).forEach(function(k){
     out.days[k]=Math.max(out.days[k]||0,r.days[k]||0);
   });
-  ["reviews","quizDone","quizCorrect","quizTotal","maxStreak"].forEach(function(k){
+  ["reviews","quizDone","quizCorrect","quizTotal","maxStreak","gameRounds"].forEach(function(k){
     out[k]=Math.max(out[k]||0,r[k]||0);
   });
+  [4,6,8].forEach(function(k){
+    var a=out.gameBest[k]||0,b=r.gameBest[k]||0;
+    out.gameBest[k]=a&&b?Math.min(a,b):(a||b);
+  });
   if(r.updatedAt>out.updatedAt){
-    ["goal","autoSpeak","lastUnit","cardHeadCollapsed","examDate","quizMode"].forEach(function(k){
+    ["goal","autoSpeak","lastUnit","cardHeadCollapsed","examDate","quizMode","gameSound"].forEach(function(k){
       out[k]=r[k];
     });
     if(r.recentQuiz.length)out.recentQuiz=r.recentQuiz;
@@ -1309,7 +1368,7 @@ var tab="home";
 var unitLevel=0;                 /* >0 時顯示該 Level 的單元列表 */
 var unitGroup=0;                 /* 單元列表選的組：0=Unit 1–5、1=6–10、2=11–15、3=16–20 */
 var cardHome=true;               /* 單字卡分頁主畫面（各 Level 進度）；false 時顯示單字卡 */
-var subView="";                  /* roots 字根字首 / confusing 易混淆字 / phrases 常考片語 / wrong 錯題本 */
+var subView="";                  /* roots 字根字首 / confusing 易混淆字 / phrases 常考片語 / wrong 錯題本 / game 配對花園 */
 var listState={level:0,unit:0,q:"",status:"all",show:100};
 var cardState=null;              /* {queue,pos,flipped,done,filter,requeue,score,last} */
 var cardFilter="due";
@@ -1317,6 +1376,8 @@ var quizState=null;
 var quizSetup={type:"mc",range:"all",unit:0,count:10};
 var resetArmed=false;
 var quizTimerId=null;
+var gameState=null;              /* 放鬆小遊戲進行中的一局；離開再回來可接著玩 */
+var gameSetup={pairs:6,source:"learned"};
 
 /* ---------- 返回堆疊（修復：測驗完按返回跳回測驗畫面） ----------
    每個主要畫面都是一筆紀錄，並同步到瀏覽器 history，手機的系統
@@ -1435,7 +1496,8 @@ function render(){
   /* 不再每次重繪都清統計快取（見 stats 的 TTL 與 save 的清除） */
   document.getElementById("streakChip").textContent="🔥 "+streak()+" 天";
   var app=document.getElementById("app");
-  if(subView==="roots")app.innerHTML=rootsHTML();
+  if(subView==="game")app.innerHTML=gameHTML();
+  else if(subView==="roots")app.innerHTML=rootsHTML();
   else if(subView==="confusing")app.innerHTML=confusingHTML();
   else if(subView==="phrases")app.innerHTML=phrasesHTML();
   else if(subView==="wrong")app.innerHTML=wrongHTML();
@@ -1632,6 +1694,7 @@ function homeHTML(){
     +'<button class="btn ghost" data-act="quick-mix">⚡ 混合挑戰 10 題</button></div>'
     +'<p class="small muted" style="margin:-4px 2px 14px">測驗預設用「智慧優先」：先出未學過、已學未測與低熟悉的字（目前低熟悉 '+s.low+' 個），已熟練的字只在題數不足時補上。</p>'
     +dailyWordHTML()
+    +gameEntryHTML()
     +'<div class="card"><h3>學習工具</h3>'
     +'<div class="grid2">'
     +'<button class="btn ghost" data-act="open-roots">字根字首速查</button>'
@@ -2864,7 +2927,8 @@ function brandCardHTML(){
     +'<div class="grid2" style="margin-top:16px">'
     +'<button class="btn ghost" data-act="download-logo-png">下載 Logo（PNG）</button>'
     +'<button class="btn ghost" data-act="download-logo-svg">下載 Logo（SVG）</button></div>'
-    +'<h3 style="margin:18px 0 0">v2.4 本次更新</h3><ul class="changelog">'
+    +'<h3 style="margin:18px 0 0">v2.5 本次更新</h3><ul class="changelog">'
+    +'<li><b>放鬆小遊戲「單字配對花園」</b>：首頁新增翻牌配對，英文配中文，沒有計時與扣分，也不影響複習排程；可選學過的字、收藏＋弱點或 Level 1–2，最佳步數會跟著進度同步。</li>'
     +'<li><b>全新 Logo</b>：標誌、網站圖示與首頁浮水印統一，進度頁可下載 PNG／SVG。</li>'
     +'<li><b>自適應間隔複習</b>：每個字依答對狀況自動調整下次複習間隔，評分按鈕直接顯示「幾天後複習」。</li>'
     +'<li><b>測驗講解</b>：答題後顯示正確意思、你選了什麼、熟悉度變化與下次複習時間。</li>'
@@ -2906,7 +2970,7 @@ function progressHTML(){
     +'<button class="chip'+(P.autoSpeak?" on":"")+'" data-act="toggle-speak">單字卡自動發音：'+(P.autoSpeak?"開":"關")+'</button>'
     +'<button class="chip" data-act="test-speak">🔊 測試發音</button>'
     +'<p class="small muted" style="margin:8px 0 0">點「測試發音」應該會聽到 vocabulary；沒聲音時先確認媒體音量，裝置沒有英文語音包時會自動改播線上發音（需網路）。</p>'
-    +'<p class="small muted" style="margin:10px 0 0">版本 v2.4・全新 Logo、自適應間隔複習、測驗講解與首頁今日建議，詳見下方品牌卡。進度格式與舊版完全相容，覆蓋更新不會遺失紀錄。</p></div>'
+    +'<p class="small muted" style="margin:10px 0 0">版本 v2.5・新增放鬆小遊戲「單字配對花園」，詳見下方品牌卡。進度格式與舊版完全相容，覆蓋更新不會遺失紀錄。</p></div>'
     +brandCardHTML()
     +driveSyncCardHTML()
     +'<div class="card"><h3>進度備份</h3><p class="small muted">進度存在這台裝置裡。換手機或清資料前，先匯出備份檔，之後可匯入還原。</p>'
@@ -3286,6 +3350,220 @@ function wrongHTML(){
   return h;
 }
 
+/* ---------- 放鬆小遊戲：單字配對花園 ----------
+   翻牌把英文與中文配成一對。沒有倒數計時、答錯不扣分，
+   也不會動到間隔複習排程，純粹是背累了休息一下、順便眼熟單字。
+   字源可選學過的字／收藏＋弱點／Level 1–2；該範圍字不夠一局時
+   自動混入 Level 1–2 補齊，新手也能直接玩。最佳步數與完成局數
+   存在進度裡，跟著 Google 同步與匯出備份一起走。 */
+var GAME_MSG=["配對成功，慢慢來就好。","很好，花園又開了一朵。",
+  "記住這個字了嗎？不用急。","穩穩的，繼續翻下一張。","快完成了，深呼吸。"];
+var GAME_SPROUT='<svg viewBox="0 0 24 24" aria-hidden="true">'
+  +'<path d="M12 21v-8"/><path d="M12 13c0-3.5-2.8-5.5-7-5.5 0 4.2 2 7 7 5.5z"/>'
+  +'<path d="M12 11c0-3.5 2.8-5.5 7-5.5 0 4.2-2 7-7 5.5z"/></svg>';
+function gamePlayable(i){
+  var w=WORDS[i];
+  return /^[A-Za-z][A-Za-z'-]*$/.test(w[0])&&w[0].length<=13&&w[4].length<=14;
+}
+function gamePickWords(pairs,source){
+  var primary=[],easy=[];
+  for(var i=0;i<WORDS.length;i++){
+    if(!gamePlayable(i))continue;
+    var r=rec(i);
+    if(WORDS[i][2]<=2)easy.push(i);
+    if(source==="learned"&&r&&r.seen)primary.push(i);
+    else if(source==="favweak"&&r&&(r.f||isWeak(r)))primary.push(i);
+    else if(source==="easy"&&WORDS[i][2]<=2)primary.push(i);
+  }
+  var seenEn={},seenZh={},out=[];
+  shuffle(primary).concat(shuffle(easy)).forEach(function(i){
+    if(out.length>=pairs)return;
+    var en=WORDS[i][0].toLowerCase(),zh=WORDS[i][4];
+    if(seenEn[en]||seenZh[zh])return;
+    seenEn[en]=1;seenZh[zh]=1;out.push(i);
+  });
+  return out;
+}
+function startGame(){
+  var words=gamePickWords(gameSetup.pairs,gameSetup.source),deck=[];
+  words.forEach(function(i){
+    deck.push({i:i,kind:"en"});deck.push({i:i,kind:"zh"});
+  });
+  gameState={id:Date.now()+"-"+Math.random(),pairs:words.length,
+    source:gameSetup.source,words:words,deck:shuffle(deck),
+    open:[],matched:{},matchedCount:0,moves:0,hints:0,hintPos:[],
+    locked:false,startedAt:0,finishedAt:0,lastPos:-1,justMatched:-1,newBest:false,
+    msg:"翻開兩張牌，把英文和中文配成一對。"};
+}
+var gameAudio=null;
+function gameChime(kind){
+  if(!P.gameSound)return;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    if(!gameAudio)gameAudio=new AC();
+    if(gameAudio.state==="suspended")gameAudio.resume();
+    var notes=kind==="done"?[523.25,659.25,783.99,1046.5]
+      :kind==="match"?[659.25,987.77]:[392];
+    notes.forEach(function(f,n){
+      var o=gameAudio.createOscillator(),g=gameAudio.createGain();
+      var t=gameAudio.currentTime+n*0.09;
+      o.type="sine";o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.12,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
+      o.connect(g);g.connect(gameAudio.destination);
+      o.start(t);o.stop(t+0.4);
+    });
+  }catch(e){}
+}
+function gameFlip(pos){
+  var g=gameState;
+  if(!g||g.locked||g.finishedAt)return;
+  var card=g.deck[pos];
+  if(!card||g.matched[card.i]||g.open.indexOf(pos)>=0)return;
+  if(!g.startedAt)g.startedAt=Date.now();
+  g.hintPos=[];g.justMatched=-1;g.lastPos=pos;g.open.push(pos);
+  if(g.open.length<2){render();return;}
+  g.moves++;
+  var a=g.deck[g.open[0]],b=g.deck[g.open[1]];
+  if(a.i===b.i){
+    g.matched[a.i]=1;g.matchedCount++;g.justMatched=a.i;g.open=[];
+    if(g.matchedCount>=g.pairs){
+      g.finishedAt=Date.now();
+      g.msg="全部配對完成，花園開滿了。";
+      P.gameRounds=(P.gameRounds||0)+1;
+      var best=P.gameBest[g.pairs]||0;
+      g.newBest=!best||g.moves<best;
+      if(g.newBest)P.gameBest[g.pairs]=g.moves;
+      save();gameChime("done");
+    }else{
+      g.msg=GAME_MSG[(g.matchedCount-1)%GAME_MSG.length];
+      gameChime("match");
+    }
+    render();return;
+  }
+  g.locked=true;
+  g.msg="這兩張不是一對，沒關係，再試一次。";
+  render();
+  var id=g.id;
+  setTimeout(function(){
+    if(gameState&&gameState.id===id){
+      gameState.open=[];gameState.locked=false;gameState.lastPos=-1;
+      if(subView==="game")render();
+    }
+  },850);
+}
+function gameHint(){
+  var g=gameState;
+  if(!g||g.locked||g.finishedAt)return;
+  var rest=g.words.filter(function(i){return !g.matched[i];});
+  if(!rest.length)return;
+  var target=rest[Math.floor(Math.random()*rest.length)];
+  g.hintPos=[];
+  g.deck.forEach(function(c,pos){if(c.i===target)g.hintPos.push(pos);});
+  g.hints++;
+  g.msg="偷看："+WORDS[target][0]+" ＝ "+WORDS[target][4];
+  render();
+  var id=g.id;
+  setTimeout(function(){
+    if(gameState&&gameState.id===id){
+      gameState.hintPos=[];
+      if(subView==="game")render();
+    }
+  },1600);
+}
+function gameEntryHTML(){
+  var best=P.gameBest[6]||0;
+  var inProgress=gameState&&!gameState.finishedAt&&gameState.moves>0;
+  return '<div class="card game-entry"><div class="game-entry-top">'
+    +'<div class="game-entry-main"><h3>休息一下・單字配對花園</h3>'
+    +'<p class="small muted" style="margin:0;line-height:1.65">'
+    +'翻牌把英文和中文配成一對，沒有計時壓力，答錯也不扣分，'
+    +'不會影響複習進度。背累了就來澆澆花。'
+    +(best?'（6 對最佳 '+best+' 步）':'')+'</p></div>'
+    +'<div class="game-preview" aria-hidden="true">'
+    +'<span class="en">apple</span><span>蘋果</span>'
+    +'<span class="back">✿</span><span class="en">garden</span></div></div>'
+    +'<button class="btn block" style="margin-top:14px;background:var(--good)" '
+    +'data-act="open-game">'+(inProgress?"繼續配對花園":"開始放鬆配對")+'</button></div>';
+}
+function gameHTML(){
+  if(!gameState)startGame();
+  var g=gameState,best=P.gameBest[g.pairs]||0;
+  var pairOpts=[[4,"4 對"],[6,"6 對"],[8,"8 對"]];
+  var srcOpts=[["learned","學過的字"],["favweak","收藏＋弱點"],["easy","Level 1–2"]];
+  var h='<div class="back-row"><button class="back-btn" data-act="go-back">‹ 返回</button></div>'
+    +'<div class="card game-setup" style="padding:16px 18px"><h2>單字配對花園</h2>'
+    +'<p class="small muted" style="margin:0;line-height:1.6">'
+    +'翻開兩張牌，英文配中文。沒有倒數與扣分，也不影響複習排程；'
+    +'字不夠一局時自動混入 Level 1–2。</p>'
+    +'<div class="game-stats" style="margin-top:10px">'
+    +'<span>已配對 '+g.matchedCount+' / '+g.pairs+' 對</span>'
+    +'<span>翻牌 '+g.moves+' 步</span>'
+    +'<span>最佳 '+(best?best+' 步':'—')+'</span></div>'
+    +'<div class="chips" aria-label="對數，點了直接開新局">'+pairOpts.map(function(o){
+        return '<button class="chip'+(gameSetup.pairs===o[0]?" on":"")
+          +'" data-act="game-pairs" data-v="'+o[0]+'">'+o[1]+'</button>';
+      }).join("")
+    +'<button class="chip'+(P.gameSound?" on":"")+'" data-act="game-sound">'
+    +'音效'+(P.gameSound?"開":"關")+'</button></div>'
+    +'<div class="chips" aria-label="字源，點了直接開新局">'+srcOpts.map(function(o){
+        return '<button class="chip'+(gameSetup.source===o[0]?" on":"")
+          +'" data-act="game-source" data-v="'+o[0]+'">'+o[1]+'</button>';
+      }).join("")+'</div>';
+  var cols=g.pairs===6?3:4;
+  h+='<div class="game-board c'+cols+'" style="margin-top:14px">'
+    +g.deck.map(function(card,pos){
+      var w=WORDS[card.i],isMatched=!!g.matched[card.i];
+      var isOpen=isMatched||g.open.indexOf(pos)>=0;
+      var cls="game-card"+(isOpen?"":" back")
+        +(isMatched?" matched":isOpen?" open":"")
+        +(pos===g.lastPos||card.i===g.justMatched?" just":"")
+        +(g.hintPos.indexOf(pos)>=0?" hint":"");
+      if(!isOpen){
+        return '<button class="'+cls+'" data-act="game-flip" data-pos="'+pos
+          +'" aria-label="翻開第 '+(pos+1)+' 張牌">'+GAME_SPROUT+'</button>';
+      }
+      var face=card.kind==="en"
+        ?'<span class="g-en">'+esc(w[0])+'</span><span class="g-pos">'
+          +esc(w[1])+'・L'+w[2]+'</span>'
+        :'<span class="g-zh">'+esc(w[4])+'</span>';
+      return '<button class="'+cls+'" data-act="game-flip" data-pos="'+pos
+        +'" aria-label="'+esc(w[0])+'，'+esc(w[4])+(isMatched?"，已配對":"")+'">'
+        +(isMatched?'<span class="g-check" aria-hidden="true">✓</span>':"")
+        +face+'</button>';
+    }).join("")
+    +'</div><p class="game-msg" role="status">'+esc(g.msg)+'</p>'
+    +'<div class="grid2" style="margin-top:8px">'
+    +'<button class="btn ghost" data-act="game-hint"'
+    +(g.finishedAt?" disabled":"")+'>偷看一對</button>'
+    +'<button class="btn ghost" data-act="game-new">重新洗牌</button></div></div>';
+  if(g.finishedAt){
+    var petalColors=["#15935c","#f59e0b","#d95f9e","#5a6cf0","#2f9e8f"];
+    var petals="";
+    for(var n=0;n<14;n++){
+      petals+='<span class="petal" style="left:'+(4+n*7)+'%;background:'
+        +petalColors[n%petalColors.length]+';animation-delay:'+(n*0.12)+'s"></span>';
+    }
+    h+='<div class="card game-done">'+petals
+      +'<h3 style="font-size:19px">花園開滿了</h3>'
+      +'<p class="small muted" style="margin:0;line-height:1.7">'
+      +g.pairs+' 對用了 '+g.moves+' 步、花了 '
+      +fmtDuration(g.finishedAt-g.startedAt)
+      +(g.hints?'、偷看 '+g.hints+' 次':'')
+      +(g.newBest?'。<b style="color:var(--good)">新紀錄！</b>':'。')
+      +'<br>這一局的字在下面，點單字可以看詳情、聽發音。</p>'
+      +'<div style="margin-top:8px">'
+      +g.words.map(function(i){return wordRowHTML(i);}).join("")+'</div>'
+      +'<div class="grid2" style="margin-top:14px">'
+      +'<button class="btn" data-act="game-new" style="background:var(--good)">再來一局</button>'
+      +'<button class="btn ghost" data-act="game-home">回首頁繼續背</button>'
+      +'</div></div>';
+  }
+  return h;
+}
+
 /* ---------- 事件 ---------- */
 document.getElementById("tabbar").addEventListener("click",function(e){
   var b=e.target.closest("button[data-tab]");if(b)setTab(b.dataset.tab);
@@ -3324,6 +3602,21 @@ document.getElementById("app").addEventListener("click",function(e){
   else if(act==="open-confusing")openSubView("confusing");
   else if(act==="open-phrases")openSubView("phrases");
   else if(act==="open-wrong")openSubView("wrong");
+  else if(act==="open-game"){
+    if(!gameState||gameState.finishedAt)startGame();
+    openSubView("game");
+  }
+  else if(act==="game-flip")gameFlip(parseInt(el.dataset.pos,10));
+  else if(act==="game-hint")gameHint();
+  else if(act==="game-new"){startGame();render();}
+  else if(act==="game-pairs"){
+    gameSetup.pairs=parseInt(el.dataset.v,10);startGame();render();
+  }
+  else if(act==="game-source"){
+    gameSetup.source=el.dataset.v;startGame();render();
+  }
+  else if(act==="game-sound"){P.gameSound=P.gameSound?0:1;save();render();}
+  else if(act==="game-home")setTab("home");
   else if(act==="speak-text")speak(el.dataset.t);
   else if(act==="quick-wrong-cards")startCards("wrong");
   else if(act==="quick-wrong-quiz")
